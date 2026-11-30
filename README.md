@@ -14,3 +14,9 @@ Trang web tĩnh (`index.html`) + backend Cloudflare Pages Function (`functions/a
 3. Storage → KV → tạo namespace (vd. `fgs-mau-luu`).
 4. Project → Settings → Bindings → Add → KV namespace: tên biến `DB_KV`, chọn namespace vừa tạo.
 5. Deploy lại (Deployments → Retry deployment) để binding có hiệu lực.
+
+Trang chạy tại https://fgs-mau-luu.pages.dev
+
+## Tự động cập nhật
+
+Trên máy làm việc, script `D:\app\autosync\autosync.ps1` chạy nền khi đăng nhập Windows: file trong thư mục này thay đổi → sau ~10 giây tự commit + push lên GitHub → Cloudflare Pages tự deploy.

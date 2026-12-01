@@ -19,4 +19,4 @@ Trang chạy tại https://fgs-mau-luu.pages.dev
 
 ## Tự động cập nhật
 
-Trên máy làm việc, script `autosync\autosync.ps1` (nằm cạnh thư mục repo) chạy nền khi đăng nhập Windows: file trong thư mục này thay đổi → sau ~10 giây tự commit + push lên GitHub → Cloudflare Pages tự deploy.
+`tools/autosync.ps1` chạy nền trên mỗi máy (cài bằng `tools/setup-may-moi.ps1`): file thay đổi → sau ~10 giây tự commit + push lên GitHub → Cloudflare Pages tự deploy; đồng thời mỗi 60 giây kéo thay đổi từ máy khác về. Chi tiết trong [HANDOFF.md](HANDOFF.md).

@@ -202,6 +202,10 @@ header{padding:8px 14px}
 #xfPop .xf-n{margin-left:auto;color:var(--muted);font-size:11px}
 #xfPop .xf-f{display:flex;gap:6px;justify-content:flex-end;padding-top:6px}
 #presetChip b{margin-left:4px}
+.typeSel{grid-column:1/-1;display:flex;gap:16px;align-items:center;background:#f7f5f2;border-radius:8px;padding:8px 12px;font-size:13px}
+.typeSel>span{font-weight:650;color:var(--accent)}
+.typeSel label{flex-direction:row!important;align-items:center;gap:6px!important;font-size:13px!important;color:var(--ink)!important;cursor:pointer}
+.newCode{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.newCode input{flex:1;min-width:120px;padding:5px 8px;border:1px solid #f0b7b2;border-radius:6px;font:inherit}
 #sapTable tr.rw-row td{background-image:linear-gradient(#f3eefc,#f3eefc)}
 #sapTable tr.rw-row td:first-child{box-shadow:inset 3px 0 #8b5cf6}
 .toolbar input[type=search]{min-width:260px}
@@ -247,7 +251,6 @@ header{padding:8px 14px}
       <button class="btn" id="btnClear" title="Bỏ toàn bộ lọc cột và ô tìm kiếm">Xóa lọc</button>
       <div class="spacer"></div>
       <span class="note" id="sapCount">599 / 599 lô · 5.397.090,5 kg</span>
-      <button class="btn" id="btnAddRw" title="Thêm lô Rework">＋ Lô Rework</button>
       <button class="btn primary" id="btnAdd">＋ Thêm lô</button>
     </div>
     <div class="codeMsg hidden" id="badCodeNote" style="margin-bottom:10px">⚠ 0 lô có Item Code chưa có trong Danh mục mã () – ô Item Code được tô đỏ. Hãy thêm mã ở tab <a href="file:///C:/Users/DELL/AppData/Roaming/Claude/scratch-workspaces/0642be6a-9925-4600-bf9e-b9fa14d642a1/db4e398d-2f22-438b-bf4b-9a146b8b6c75/scratch-2026-11-29-55964b/quan-ly-mau.html#" id="goCodes">Danh mục mã</a>.</div>
@@ -3584,10 +3587,13 @@ function openXF(k, th){
 $('sapTable').closest('.tablewrap').addEventListener('scroll', closeXF);
 
 /* Lô Rework hiển thị chung bảng Mẫu lưu: SAP = 1 → Sensory & LabLine = Done; Moisture → Remark */
+const rwFgCode = code => /^\d{2}1/.test(code||'') ? code.slice(0,2)+'0'+code.slice(3) : (code||'');
+const rwPO = (code,name,batch) => calcPO(rwFgCode(code), name, batch);
 const isOne = v => /^(1|true)$/i.test(String(v??'').trim());
 function rwRow(r){ const c = DB.rwc.find(x=>x.item===r.code);
   return {_id:r._id, _rw:true, code:r.code, name:r.name || c?.name || '', batch:r.batch, qty:r.qty, recipe:c?.recipe && c.recipe!=='0' ? c.recipe : '',
-    mfg:r.mfg, sensory:isOne(r.sap)?'Done':'', remark:r.moisture ?? '', labPending:false, retState:'na', pssState:'na', retAuto:'na', pssAuto:'na'}; }
+    po:rwPO(r.code, r.name || c?.name || '', r.batch), mfg:r.mfg, sensory:isOne(r.sap)?'Done':'', micro:'NA', ota:'NA', ret:'NA', pss:'NA', retDisp:'NA', loading:'NA', pssDisp:'NA',
+    remark:r.moisture ?? '', labPending:false, retState:'na', pssState:'na', retAuto:'na', pssAuto:'na'}; }
 function renderSap(){
   const all = DB.sap.map(derive).concat(DB.rw.map(rwRow));
   const fgMap = fgByCode();
@@ -3610,7 +3616,7 @@ function renderSap(){
       if(k==='qty') return `<td class="num ${g}">${fmtNum(v)}</td>`;
       if(k==='mfg') return `<td class="${g} dt">${isNum(v)?fmtDate(v):esc(v||'')}</td>`;
       if(['code','batch','po','name','recipe'].includes(k)) return `<td class="${t||''} ${g} ${k==='name'||k==='recipe'?'left':''}">${esc(v||'')}</td>`;
-      return `<td class="${g}"></td>`; }
+      return `<td class="${g}"><span class="chip c-na">NA</span></td>`; }
     if(k==='code' && !fgMap.has(v)) return `<td class="ed"><input class="cell-in bad" data-id="${r._id}" data-f="code" value="${esc(v)}" list="fgCodes" size="9" title="⚠ Mã ${esc(v)} chưa có trong Danh mục mã – thêm mã ở tab Danh mục mã"></td>`;
     if(EDITABLE[k]){ const sc=k==='ret'||k==='pss'; return `<td class="ed ${g}"><input class="cell-in ${k==='qty'?'n':''} ${sc?'sc':''} ${k==='remark'?'rm':''}" ${k==='remark'?'placeholder="Thêm ghi chú…"':''} data-id="${r._id}" data-f="${k}" value="${esc(v)}" ${k==='code'?'list="fgCodes"':''} ${k==='qty'?'inputmode="decimal"':''} title="${sc&&v?esc(v)+' – ':''}Sửa trực tiếp – Enter để lưu, Esc để hủy" ${sc?'placeholder="NA"':''} size="${sc?1:EDITABLE[k]}"></td>`; }
     if(t==='state'){ const sf = k==='retState'?'retStatus':'pssStatus', auto = r[k==='retState'?'retAuto':'pssAuto'], cur = OVERRIDE[r[sf]] ? r[sf] : '';
@@ -3675,41 +3681,74 @@ function inlineUpdate(id, f, raw){
   return true;
 }
 $('btnAdd').onclick=()=>editSap(null);
-$('btnAddRw').onclick=()=>editSimple('rw', null);
 
 /* ---------- SAP form ---------- */
 const LAB_OPTS=['','Done','On-going','NA'];
 /* Form thêm lô: chỉ nhập Item Code, Batch, Quantity, SSCC Retention, SSCC PSS – còn lại tự tính */
+/* Thêm lô: chọn Loại sản phẩm (FGs / RW) → tra Item Code trong danh mục tương ứng; chưa có mã thì thêm ngay tại đây */
+let addType = 'fg';
 function addSap(){
   $('dlgTitle').textContent = 'Thêm lô mới';
-  $('dlgBody').innerHTML = `<datalist id="fgList">${DB.fg.map(f=>`<option value="${esc(f.item)}">${esc(f.name)}</option>`).join('')}</datalist>
-    <label>Item Code<input name="code" list="fgList" required autocomplete="off"></label>
-    <label>Batch<input name="batch" required autocomplete="off" placeholder="VD: 63320110F1"></label>
+  $('dlgBody').innerHTML = `<div class="full typeSel"><span>Loại sản phẩm</span>
+      <label><input type="radio" name="ptype" value="fg" ${addType==='fg'?'checked':''}> FGs</label>
+      <label><input type="radio" name="ptype" value="rw" ${addType==='rw'?'checked':''}> RW (Rework)</label></div>
+    <datalist id="codeList"></datalist>
+    <label>Item Code<input name="code" list="codeList" required autocomplete="off"></label>
+    <label>Batch<input name="batch" required autocomplete="off"></label>
     <label>Quantity (kg)<input name="qty" inputmode="decimal" autocomplete="off"></label>
     <div class="codeMsg hidden" id="codeMsg"></div>
-    <label>SSCC Retention<input name="ret" autocomplete="off"></label>
-    <label>SSCC PSS<input name="pss" autocomplete="off"></label><label></label>
+    <label class="fgOnly">SSCC Retention<input name="ret" autocomplete="off"></label>
+    <label class="fgOnly">SSCC PSS<input name="pss" autocomplete="off"></label>
+    <label class="rwOnly">Sensory &amp; LabLine (SAP)<select name="sap"><option value="0">— (SAP = 0)</option><option value="1">Done (SAP = 1)</option></select></label>
+    <label class="rwOnly">Moisture (%)<input name="moisture" inputmode="decimal" autocomplete="off"></label>
+    <label></label>
     <div class="preview" id="addPreview"></div>`;
   const f=$('dlgForm');
-  const check=()=>{ const code=f.code.value.trim(), batch=f.batch.value.trim(), fg=fgByCode().get(code), msg=$('codeMsg');
-    const bad = !!code && !fg;
+  const cat = () => addType==='rw' ? DB.rwc : DB.fg;
+  const catName = () => addType==='rw' ? 'Danh mục mã Rework' : 'Danh mục mã FGs (mẫu lưu)';
+  const setType = ()=>{
+    $('codeList').innerHTML = cat().map(c=>`<option value="${esc(c.item)}">${esc(c.name)}</option>`).join('');
+    f.querySelectorAll('.fgOnly').forEach(el=>el.classList.toggle('hidden', addType==='rw'));
+    f.querySelectorAll('.rwOnly').forEach(el=>el.classList.toggle('hidden', addType!=='rw'));
+    f.batch.placeholder = addType==='rw' ? 'VD: 63320109RWF1' : 'VD: 63320110F1';
+    check(); };
+  const check=()=>{ const code=f.code.value.trim(), batch=f.batch.value.trim(), c=cat().find(x=>x.item===code), msg=$('codeMsg');
+    const bad = !!code && !c;
     f.code.classList.toggle('bad', bad); msg.classList.toggle('hidden', !bad);
-    if(bad) msg.innerHTML = `⚠ Item Code <b>${esc(code)}</b> chưa có trong Danh mục mã. Hãy thêm mã này vào danh mục FGs trước khi thêm lô. <button type="button" class="btn sm" id="goAddCode">＋ Thêm mã vào danh mục</button>`;
-    if(bad) $('goAddCode').onclick=()=>{ $('dlg').close(); showTab('codes'); editSimple('fg',null,{item:code}); };
-    const name=fg?.name||'', po=code&&batch?calcPO(code,name,batch):'', mfg=calcMFG(batch);
-    $('addPreview').innerHTML = fg||batch ? `<b>Tự động:</b> ${fg?esc(fg.name)+' · Recipe '+esc(fg.recipe):'—'}${po?' · PO '+esc(po):''}${mfg!==''?' · MFG '+fmtDate(mfg)+' · Hủy Retention '+fmtMY(calcRetDisp(name,mfg)):''}` : '<span class="note">Item Name, Recipe, PO, MFG, ngày hủy và trạng thái sẽ được tự tính.</span>';
-    return {code,batch,fg}; };
-  f.code.addEventListener('input',check); f.batch.addEventListener('input',check); check();
+    if(bad){ msg.innerHTML = `⚠ Item Code <b>${esc(code)}</b> chưa có trong ${catName()}. Thêm mã mới:
+        <div class="newCode"><input id="ncName" placeholder="Item Name" value="${addType==='rw'?'Rework ':''}"><input id="ncRecipe" placeholder="Recipe">
+        <button type="button" class="btn sm primary" id="ncAdd">＋ Thêm mã</button></div>`;
+      $('ncAdd').onclick=()=>{ const name=$('ncName').value.trim(), recipe=$('ncRecipe').value.trim();
+        if(!name){ $('ncName').focus(); toast('Nhập Item Name cho mã mới'); return; }
+        const o={_id:uid++, item:code, name}; if(recipe) o.recipe=recipe; cat().push(o); save();
+        toast('Đã thêm mã '+code+' vào '+catName()); setType(); }; }
+    const name=c?.name||'', recipe=c?.recipe && c.recipe!=='0' ? c.recipe : '';
+    const po = code&&batch ? (addType==='rw' ? rwPO(code,name,batch) : calcPO(code,name,batch)) : '', mfg=calcMFG(batch);
+    $('addPreview').innerHTML = c||batch ? `<b>Tự động:</b> ${c?esc(name)+(recipe?' · Recipe '+esc(recipe):''):'—'}${po?' · PO '+esc(po):''}${mfg!==''?' · MFG '+fmtDate(mfg):''}`+
+        (addType==='rw' ? ' · <b>Micro, OTA, Retention, PSS = NA</b>' : (mfg!==''?' · Hủy Retention '+fmtMY(calcRetDisp(name,mfg)):''))
+      : `<span class="note">Item Name, Recipe, PO, MFG${addType==='rw'?'':', ngày hủy và trạng thái'} sẽ được tự tính.${addType==='rw'?' Lô RW: Micro, OTA, Retention và PSS luôn là NA.':''}</span>`;
+    return {code,batch,c}; };
+  f.querySelectorAll('input[name=ptype]').forEach(r=>r.addEventListener('change',()=>{ addType=r.value; setType(); f.code.focus(); }));
+  f.code.addEventListener('input',check); f.batch.addEventListener('input',check);
+  setType();
   $('dlgDelete').classList.add('hidden');
   openDlg(()=>{
-    const {code,batch,fg}=check();
-    if(!fg){ f.code.focus(); toast('Item Code chưa có trong Danh mục mã – thêm mã trước'); return false; }
+    const {code,batch,c}=check();
+    if(!c){ f.code.focus(); toast('Item Code chưa có trong '+catName()+' – thêm mã trước'); return false; }
     if(!/^\d{4}/.test(batch)){ f.batch.focus(); toast('Batch phải bắt đầu bằng 4 chữ số (năm + ngày trong năm)'); return false; }
-    if(DB.sap.some(r=>r.batch===batch && r.code===code)){ toast('Lô '+batch+' với mã '+code+' đã tồn tại'); return false; }
     let qty=f.qty.value.trim(); if(qty){ const n=+qty.replace(/\s/g,'').replace(',','.'); if(isNaN(n)||n<0){ f.qty.focus(); toast('Quantity phải là số'); return false; } qty=String(n); }
-    const o={_id:uid++, code, name:fg.name, batch, po:calcPO(code,fg.name,batch)};
-    if(fg.recipe && fg.recipe!=='0') o.recipe=fg.recipe;
-    if(qty) o.qty=qty; const m=calcMFG(batch); if(m!=='') o.mfg=String(m);
+    const m=calcMFG(batch);
+    if(addType==='rw'){
+      if(DB.rw.some(r=>r.batch===batch)){ toast('Lô Rework '+batch+' đã tồn tại'); return false; }
+      let mo=f.moisture.value.trim().replace(',','.'); if(mo && isNaN(+mo)){ f.moisture.focus(); toast('Moisture phải là số'); return false; }
+      const o={_id:uid++, code, name:c.name, batch, sap:f.sap.value};
+      if(qty) o.qty=qty; if(m!=='') o.mfg=String(m); if(mo) o.moisture=mo;
+      DB.rw.push(o); save(); render(); toast('Đã thêm lô Rework '+batch); return;
+    }
+    if(DB.sap.some(r=>r.batch===batch && r.code===code)){ toast('Lô '+batch+' với mã '+code+' đã tồn tại'); return false; }
+    const o={_id:uid++, code, name:c.name, batch, po:calcPO(code,c.name,batch)};
+    if(c.recipe && c.recipe!=='0') o.recipe=c.recipe;
+    if(qty) o.qty=qty; if(m!=='') o.mfg=String(m);
     const ret=f.ret.value.trim(), pss=f.pss.value.trim(); if(ret) o.ret=ret; if(pss) o.pss=pss;
     DB.sap.push(o); save(); render(); toast('Đã thêm lô '+batch);
   });

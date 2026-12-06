@@ -3415,7 +3415,7 @@ function poPrefix(code,name){
 }
 const calcPO = (code,name,batch) => poPrefix(code,name) + (batch||'').slice(4,8);
 function calcMFG(batch){ if(!/^\d{4}/.test(batch||'')) return ''; const y=2020+ +batch[0], doy=+batch.slice(1,4); return msToSerial(Date.UTC(y,0,doy)); }
-function calcRetDisp(name,mfg){ if(!isNum(mfg)) return ''; const n=(name||'').toUpperCase().replace(/^REWORK\s+/,'');   // lô Rework: cùng công thức theo tên sản phẩm gốc
+function calcRetDisp(name,mfg){ if(!isNum(mfg)) return ''; const n=(name||'').toUpperCase();
   if(n.startsWith('FREEZE')) return edate(mfg,39); if(n.startsWith('ARABICA')) return edate(mfg,15); if(n.startsWith('FROZEN')) return edate(mfg,21); return 'NA'; }
 let shipIndex = new Map();
 function rebuildShipIndex(){ shipIndex = new Map(); DB.ship.forEach(s=>{ if(!isNum(s.date)) return; const cur=shipIndex.get(s.batch); if(!cur || +s.date>cur) shipIndex.set(s.batch,+s.date); }); }
@@ -3423,7 +3423,11 @@ function calcLoading(r){ if(!(r.po||'').startsWith('612')) return 'NA'; return s
 function calcPssDisp(loading,po){ if(loading==='Pending Shipment') return 'In Storage'; if((po||'').startsWith('612') && isNum(loading)) return edate(loading,3); return 'NA'; }
 
 /* derived: live values + statuses */
+/* Lô Rework (cờ rw): chỉ là thông tin, KHÔNG lưu mẫu → Retention và PSS luôn NA */
+const RW_NA = {ret:'NA', retDisp:'NA', pss:'NA', loading:'NA', pssDisp:'NA', retAuto:'na', pssAuto:'na', retState:'na', pssState:'na'};
+const RW_NA_COLS = new Set(['ret','retDisp','retState','pss','loading','pssDisp','pssState']);
 function derive(r){
+  if(r.rw){ const lab=['sensory','micro','ota'].map(k=>r[k]||''); return {...r, ...RW_NA, labPending: lab.some(v=>!v || /on-going/i.test(v))}; }
   const loading = calcLoading(r), pssDisp = calcPssDisp(loading, r.po);
   const retDisp = r.retDisp ?? calcRetDisp(r.name, r.mfg);
   const lab = ['sensory','micro','ota'].map(k=>r[k]||'');
@@ -3645,11 +3649,12 @@ function renderSap(){
     if(r._rw){
       if(k==='sensory') return `<td class="ed ${g}"><select class="cell-sel lab-${v?'done':'blank'}" data-id="${r._id}" data-f="sap" title="Cột SAP của Rework: Done = 1"><option value="" ${v?'':'selected'}>—</option><option value="Done" ${v?'selected':''}>Done</option></select></td>`;
       if(k==='remark') return `<td class="ed ${g}"><input class="cell-in rm" data-id="${r._id}" data-f="moisture" value="${esc(v)}" placeholder="Moisture…" title="Moisture (%) của lô Rework – Enter để lưu"></td>`;
-      if(k==='qty') return `<td class="num ${g}">${fmtNum(v)}</td>`;
+      if(['code','batch','qty'].includes(k)) return `<td class="ed ${g}"><input class="cell-in ${k==='qty'?'n':''} ${k==='code'&&!codeInfo(v)?'bad':''}" data-id="${r._id}" data-f="rw_${k}" value="${esc(v||'')}" ${k==='code'?'list="fgCodes"':''} ${k==='qty'?'inputmode="decimal"':''} title="Sửa trực tiếp – Enter để lưu, Esc để hủy" size="${EDITABLE[k]}"></td>`;
       if(k==='mfg') return `<td class="${g} dt">${isNum(v)?fmtDate(v):esc(v||'')}</td>`;
       if(['code','batch','po','name','recipe'].includes(k)) return `<td class="${t||''} ${g} ${k==='name'||k==='recipe'?'left':''}">${esc(v||'')}</td>`;
       return `<td class="${g}"><span class="chip c-na">NA</span></td>`; }
-    if(k==='code' && !fgMap.has(v)) return `<td class="ed"><input class="cell-in bad" data-id="${r._id}" data-f="code" value="${esc(v)}" list="fgCodes" size="9" title="⚠ Mã ${esc(v)} chưa có trong Danh mục mã – thêm mã ở tab Danh mục mã"></td>`;
+    if(r.rw && RW_NA_COLS.has(k)) return `<td class="${g}"><span class="chip c-na">NA</span></td>`;
+    if(k==='code' && !codeInfo(v)) return `<td class="ed"><input class="cell-in bad" data-id="${r._id}" data-f="code" value="${esc(v)}" list="fgCodes" size="9" title="⚠ Mã ${esc(v)} chưa có trong Danh mục mã – thêm mã ở tab Danh mục mã"></td>`;
     if(EDITABLE[k]){ const sc=k==='ret'||k==='pss'; return `<td class="ed ${g}"><input class="cell-in ${k==='qty'?'n':''} ${sc?'sc':''} ${k==='remark'?'rm':''}" ${k==='remark'?'placeholder="Thêm ghi chú…"':''} data-id="${r._id}" data-f="${k}" value="${esc(v)}" ${k==='code'?'list="fgCodes"':''} ${k==='qty'?'inputmode="decimal"':''} title="${sc&&v?esc(v)+' – ':''}Sửa trực tiếp – Enter để lưu, Esc để hủy" ${sc?'placeholder="NA"':''} size="${sc?1:EDITABLE[k]}"></td>`; }
     if(t==='state'){ const sf = k==='retState'?'retStatus':'pssStatus', auto = r[k==='retState'?'retAuto':'pssAuto'], cur = OVERRIDE[r[sf]] ? r[sf] : '';
       return `<td class="ed ${g}"><select class="cell-sel st st-${v} ${cur?'manual':''}" data-id="${r._id}" data-f="${sf}" title="${cur?'Đang chọn tay – chọn dòng đầu để quay về tự động':'Trạng thái tự động – chọn để ghi đè'}">
@@ -3694,6 +3699,12 @@ function inlineUpdate(id, f, raw){
   if(f==='moisture'){ const w=DB.rw.find(x=>x._id===id); if(!w) return false; const val=raw.trim().replace(',','.');
     if(val && isNaN(+val)){ toast('Moisture phải là số'); return false; }
     if(val) w.moisture=val; else delete w.moisture; save(); toast('Đã cập nhật Moisture lô '+w.batch); return true; }
+  if(/^rw_/.test(f)){ const w=DB.rw.find(x=>x._id===id); if(!w) return false; const k=f.slice(3); let val=raw.trim();     // lô RW cũ: sửa Code / Batch / Quantity như FGs
+    if(k==='qty' && val){ const n=+val.replace(/\s/g,'').replace(',','.'); if(isNaN(n)||n<0){ toast('Quantity phải là số'); return false; } val=String(n); }
+    if((k==='code'||k==='batch') && !val){ toast((k==='code'?'Item Code':'Batch')+' không được để trống'); return false; }
+    if(k==='code' && !codeInfo(val)){ toast('⚠ Mã '+val+' chưa có trong Danh mục mã FGs và Rework – hãy thêm mã trước'); return false; }
+    if(k==='code' && val!==w.code){ const c=codeInfo(val).c; if(c.name) w.name=c.name; }
+    if(val) w[k]=val; else delete w[k]; save(); renderSap(); toast('Đã cập nhật lô Rework '+w.batch); return true; }
   const r = DB.sap.find(x=>x._id===id); if(!r) return false;
   let val = raw.trim();
   if(f==='qty' && val){ const n = +val.replace(/\s/g,'').replace(',','.'); if(isNaN(n) || n<0){ toast('Quantity phải là số'); return false; } val = String(n); }
@@ -3705,7 +3716,7 @@ function inlineUpdate(id, f, raw){
   if(val) r[f]=val; else delete r[f];
   if(f==='code'||f==='batch'){
     const ci = codeInfo(r.code), fg = ci?.c;
-    if(f==='code'){ if(fg){ r.name=fg.name; if(fg.recipe && fg.recipe!=='0') r.recipe=fg.recipe; else delete r.recipe; if(ci.type==='rw') r.rw='1'; else delete r.rw; } else toast('Mã '+r.code+' chưa có trong danh mục – giữ tên cũ'); }
+    if(f==='code'){ if(fg){ r.name=fg.name; if(fg.recipe && fg.recipe!=='0') r.recipe=fg.recipe; else delete r.recipe; if(ci.type==='rw'){ r.rw='1'; r.ret='NA'; r.pss='NA'; delete r.retStatus; delete r.pssStatus; } else delete r.rw; } else toast('Mã '+r.code+' chưa có trong danh mục – giữ tên cũ'); }
     r.po = poOf(r.code, r.name, r.batch, r.rw);
     const m = calcMFG(r.batch); if(m!=='') r.mfg = String(m);
     delete r.retDisp; delete r.loading; delete r.pssDisp;
@@ -3756,8 +3767,8 @@ const LAB_OPTS=['','Done','On-going','NA'];
 /* Form thêm lô: chỉ nhập Item Code, Batch, Quantity, SSCC Retention, SSCC PSS – còn lại tự tính */
 /* Thêm lô: Item Code tra ở CẢ 2 danh mục (FGs, Rework). Mã thuộc danh mục nào thì lô là loại đó.
    Chưa có ở cả 2 → cảnh báo + thêm mã ngay tại đây (chọn danh mục FGs / RW).
-   Lô RW thêm mới lưu chung bảng với FGs (cờ rw) → cùng công thức PO / MFG / ngày hủy / trạng thái và cùng cách sửa;
-   mặc định Micro, OTA, SSCC Retention, SSCC PSS = NA (sửa được). */
+   Lô RW thêm mới lưu chung bảng với FGs (cờ rw) → cùng công thức PO / MFG và cùng cách sửa;
+   RW chỉ là thông tin, không lưu mẫu: Retention và PSS luôn NA; Micro, OTA mặc định NA. */
 let addNewType = 'fg';
 function addSap(){
   $('dlgTitle').textContent = 'Thêm lô mới';
@@ -3766,8 +3777,8 @@ function addSap(){
     <label>Batch<input name="batch" required autocomplete="off" placeholder="VD: 63320110F1"></label>
     <label>Quantity (kg)<input name="qty" inputmode="decimal" autocomplete="off"></label>
     <div class="codeMsg hidden" id="codeMsg"></div>
-    <label>SSCC Retention<input name="ret" autocomplete="off"></label>
-    <label>SSCC PSS<input name="pss" autocomplete="off"></label>
+    <label class="fgOnly">SSCC Retention<input name="ret" autocomplete="off"></label>
+    <label class="fgOnly">SSCC PSS<input name="pss" autocomplete="off"></label>
     <label></label>
     <div class="preview" id="addPreview"></div>`;
   const f=$('dlgForm'); let lastType=null;
@@ -3785,12 +3796,11 @@ function addSap(){
         const o={_id:uid++, item:code, name}; if(recipe) o.recipe=recipe; (addNewType==='rw'?DB.rwc:DB.fg).push(o); save();
         msg.dataset.code=''; toast('Đã thêm mã '+code+' vào danh mục '+(addNewType==='rw'?'Rework':'FGs')); check(); }; }
     const isRw = ci?.type==='rw';
-    if(ci && ci.type!==lastType){ lastType=ci.type;                  // lô RW: mặc định NA cho SSCC (sửa được)
-      ['ret','pss'].forEach(k=>{ if(isRw && !f[k].value) f[k].value='NA'; if(!isRw && f[k].value==='NA') f[k].value=''; }); }
+    f.querySelectorAll('.fgOnly').forEach(el=>el.classList.toggle('hidden', isRw));   // lô RW không lưu mẫu: không nhập SSCC
     const name=c?.name||'', recipe=c?.recipe && c.recipe!=='0' ? c.recipe : '';
     const po = code&&batch ? poOf(code,name,batch,isRw) : '', mfg=calcMFG(batch);
-    $('addPreview').innerHTML = c||batch ? `<b>Tự động:</b> ${c?`<span class="chip ${isRw?'c-info':'c-ok'}">${isRw?'RW':'FGs'}</span> `+esc(name)+(recipe?' · Recipe '+esc(recipe):''):'—'}${po?' · PO '+esc(po):''}${mfg!==''?' · MFG '+fmtDate(mfg):''}${mfg!==''?' · Hủy Retention '+fmtMY(calcRetDisp(name,mfg)):''}`+
-        (isRw ? ' · <b>Micro, OTA = NA</b>' : '')
+    $('addPreview').innerHTML = c||batch ? `<b>Tự động:</b> ${c?`<span class="chip ${isRw?'c-info':'c-ok'}">${isRw?'RW':'FGs'}</span> `+esc(name)+(recipe?' · Recipe '+esc(recipe):''):'—'}${po?' · PO '+esc(po):''}${mfg!==''?' · MFG '+fmtDate(mfg):''}${mfg!=='' && !isRw?' · Hủy Retention '+fmtMY(calcRetDisp(name,mfg)):''}`+
+        (isRw ? ' · <b>Micro, OTA, Retention, PSS = NA</b> (lô Rework không lưu mẫu)' : '')
       : `<span class="note">Item Code được tra ở cả danh mục FGs và Rework. Item Name, Recipe, PO, MFG, ngày hủy và trạng thái sẽ được tự tính.</span>`;
     return {code,batch,c,isRw}; };
   f.code.addEventListener('input',check); f.batch.addEventListener('input',check);
@@ -3807,7 +3817,8 @@ function addSap(){
     if(isRw){ o.rw='1'; o.micro='NA'; o.ota='NA'; }
     if(c.recipe && c.recipe!=='0') o.recipe=c.recipe;
     if(qty) o.qty=qty; if(m!=='') o.mfg=String(m);
-    const ret=f.ret.value.trim(), pss=f.pss.value.trim(); if(ret) o.ret=ret; if(pss) o.pss=pss;
+    if(isRw){ o.ret='NA'; o.pss='NA'; }
+    else { const ret=f.ret.value.trim(), pss=f.pss.value.trim(); if(ret) o.ret=ret; if(pss) o.pss=pss; }
     DB.sap.push(o); save(); render(); toast('Đã thêm lô '+(isRw?'Rework ':'')+batch);
   });
   setTimeout(()=>f.code.focus(),50);
@@ -3827,15 +3838,20 @@ function editSap(id){
     ${inp('po','PO',{hint:'Tự tính từ Item Code + Batch'})}${inp('mfg','MFG',{type:'date',val:isoDate(rec.mfg),hint:'Tự tính từ Batch'})}<label></label>
     <div class="sec">SAP / KIỂM NGHIỆM</div>
     ${sel('sensory','Sensory & LabLine',LAB_OPTS)}${sel('micro','Micro',LAB_OPTS)}${sel('ota','OTA',LAB_OPTS)}
+    <div class="sec rwNaNote ${rec.rw?'':'hidden'}">RETENTION / PSS</div><div class="full note rwNaNote ${rec.rw?'':'hidden'}">Lô Rework chỉ là thông tin, không lưu mẫu – Retention và PSS: NA</div>
+    <div class="retPss ${rec.rw?'hidden':''}" style="display:contents">
     <div class="sec">RETENTION</div>
     ${inp('ret','Retention SSCC')}${inp('retDisp_v','Ngày hủy mẫu',{ro:true,val:fmtMY(d.retDisp),hint:'FREEZE +39 th · ARABICA +15 th · FROZEN +21 th'})}${sel('retStatus','Retention Status',['',...RET_OVR.filter(o=>OVERRIDE[o]!==d.retAuto||rec.retStatus===o)],STATE[d.retAuto||'stored'][0])}
     <div class="sec">PSS</div>
     ${inp('pss','PSS SSCC')}${inp('loading_v','Loading Date',{ro:true,val:fmtDate(d.loading),hint:'Lấy từ sheet Shipping theo Batch'})}${inp('pssDisp_v','Ngày hủy PSS',{ro:true,val:fmtMY(d.pssDisp),hint:'Loading Date +3 tháng'})}
     ${sel('pssStatus','PSS Status',['',...PSS_OVR.filter(o=>OVERRIDE[o]!==d.pssAuto||rec.pssStatus===o)],STATE[d.pssAuto||'none'][0])}
+    </div>
     ${inp('remark','Remark',{cls:'two'})}`;
   const f=$('dlgForm');
   const autofill=()=>{ const code=f.code.value.trim(), batch=f.batch.value.trim(); const ci=codeInfo(code), fg=ci?.c;
     if(fg){ f.name.value=fg.name; if(fg.recipe && fg.recipe!=='0') f.recipe.value=fg.recipe; }
+    const rwNow = ci ? ci.type==='rw' : !!rec.rw;
+    f.querySelectorAll('.retPss').forEach(el=>el.classList.toggle('hidden', rwNow)); f.querySelectorAll('.rwNaNote').forEach(el=>el.classList.toggle('hidden', !rwNow));
     if(code && batch){ f.po.value=poOf(code,f.name.value,batch,ci?ci.type==='rw':rec.rw); const m=calcMFG(batch); if(m) f.mfg.value=isoDate(m); }
     const mfg=isoToSerial(f.mfg.value); f.retDisp_v.value=fmtMY(calcRetDisp(f.name.value,mfg));
     const tmp={po:f.po.value,batch}; const ld=calcLoading(tmp); f.loading_v.value=fmtDate(ld); f.pssDisp_v.value=fmtMY(calcPssDisp(ld,tmp.po)); };
@@ -3849,6 +3865,7 @@ function editSap(id){
     ['code','name','batch','po','qty','recipe','sensory','micro','ota','ret','retStatus','pss','pssStatus','remark'].forEach(k=>{ const v=f[k].value.trim(); if(v) o[k]=v; else delete o[k]; });
     const mfg=isoToSerial(f.mfg.value); if(mfg!=='') o.mfg=String(mfg); else delete o.mfg;
     const ci=codeInfo(o.code); if(ci){ if(ci.type==='rw') o.rw='1'; else delete o.rw; }
+    if(o.rw){ o.ret='NA'; o.pss='NA'; delete o.retStatus; delete o.pssStatus; }      // lô RW không lưu mẫu
     delete o.retDisp; delete o.loading; delete o.pssDisp; // tính lại theo công thức
     if(!id){ if(DB.sap.some(r=>r.batch===o.batch && r.code===o.code)){ toast('Lô này đã tồn tại'); return false; } DB.sap.push(o); }
     save(); render(); toast(id?'Đã cập nhật lô '+o.batch:'Đã thêm lô '+o.batch);

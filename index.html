@@ -132,6 +132,61 @@ dialog::backdrop{background:rgba(30,20,10,.35)}
 .note{font-size:12px;color:var(--muted)}
 .hidden{display:none!important}
 input[type=checkbox]{accent-color:var(--accent)}
+/* ===== Bảng gọn: vừa khít màn hình laptop (1280 → 1920px), không cần cuộn ngang ===== */
+main{max-width:none;padding:12px 14px}
+header{padding:8px 14px}
+#sapTable{table-layout:fixed;width:100%;font-size:12px}
+#sapTable th,#sapTable td{padding:4px 3px;overflow:hidden;text-overflow:ellipsis}
+#sapTable thead th{font-size:11px;line-height:1.2;white-space:normal;padding:4px 2px}
+#sapTable thead tr.grp th{font-size:10.5px;letter-spacing:.02em}
+#sapTable td.mono,#sapTable .cell-in{font-size:11.5px}
+#sapTable td.ed{padding:2px}
+#sapTable .cell-in{width:100%;min-width:0;padding:2px 3px}
+#sapTable .cell-in.rm{min-width:0;font-size:11.5px;text-align:left}
+#sapTable td.fit .cell-in.sc{width:100%}
+#sapTable td.wrap{min-width:0;max-width:none;white-space:normal;line-height:1.25;font-size:11.5px;text-align:left}
+#sapTable td.left{white-space:normal;line-height:1.25}
+#sapTable td.dt .chip{white-space:normal;font-size:10.5px;line-height:1.15;padding:1px 5px}
+#sapTable .chip{font-size:11px;padding:1px 6px}
+#sapTable .sscc{min-width:0;padding:1px 4px;font-size:11.5px}
+#sapTable .cell-sel{font-size:11px;max-width:100%}
+#sapTable td.fit .cell-sel{font-size:10.5px;padding:2px 2px}
+/* độ rộng cột (tỷ lệ trên tổng chiều rộng bảng) */
+#sapTable col[data-k=code]{width:5.6%}
+#sapTable col[data-k=name]{width:12%}
+#sapTable col[data-k=batch]{width:7%}
+#sapTable col[data-k=po]{width:6%}
+#sapTable col[data-k=qty]{width:4.4%}
+#sapTable col[data-k=recipe]{width:5%}
+#sapTable col[data-k=mfg]{width:5.4%}
+#sapTable col[data-k=sensory],#sapTable col[data-k=micro],#sapTable col[data-k=ota]{width:3.8%;min-width:0;max-width:none}
+#sapTable col[data-k=ret],#sapTable col[data-k=pss]{width:3.4%;min-width:0}
+#sapTable col[data-k=retDisp],#sapTable col[data-k=pssDisp]{width:5.4%}
+#sapTable col[data-k=loading]{width:5.6%}
+#sapTable col[data-k=retState],#sapTable col[data-k=pssState]{width:6%;min-width:0}
+#sapTable col[data-k=remark]{width:auto}
+#sapTable col[data-k=name]{width:11%}
+#sapTable col[data-k=code]{width:6.3%}
+#sapTable col[data-k=po]{width:5.8%}
+#sapTable col[data-k=recipe]{width:4.6%}
+#sapTable col[data-k=sensory]{width:4.5%}
+#sapTable col[data-k=micro],#sapTable col[data-k=ota]{width:3.5%}
+#sapTable col[data-k=retState],#sapTable col[data-k=pssState]{width:6.6%}
+#sapTable td.dt{font-size:11px;padding:4px 1px}
+#sapTable .cell-in{padding:2px 1px}
+#sapTable thead th[data-k=sensory]{font-size:10px;white-space:normal;padding:2px 1px}
+#sapTable td.fit .cell-sel.st{font-size:10px;padding:2px 1px;letter-spacing:-.01em}
+@media(min-width:1600px){#sapTable{font-size:12.5px}#sapTable thead th{font-size:12px}#sapTable td.wrap{font-size:12px}}
+@media(max-width:1300px){#sapTable td.mono,#sapTable .cell-in,#sapTable td.wrap{font-size:11px}#sapTable{font-size:11.5px}}
+/* Hủy mẫu, Rework, Shipping, Danh mục: chữ gọn, cột Item Name / Remark tự xuống dòng */
+#dTable,#tab-rw table,#tab-ship table,#tab-codes table{font-size:12px}
+#dTable th,#dTable td{padding:4px 6px}
+#dTable td.wrap{min-width:0;max-width:none;line-height:1.25}
+#dTable td.wrap.left{min-width:160px}
+.toolbar input[type=search]{min-width:220px}
+.toolbar{gap:6px;margin-bottom:8px}
+.toolbar input[type=search],.toolbar select{padding:5px 8px}
+.tablewrap{max-height:calc(100vh - 190px)}
 </style>
 </head>
 <body>
@@ -3294,7 +3349,7 @@ async function boot(){
       if(r.ok){ const d = await r.json(); online = true; if(d){ DB = d; serverVersion = r.headers.get('x-version'); } }
     }catch(e){ toast('Không kết nối được máy chủ – dùng dữ liệu trong trình duyệt'); }
   }
-  init(); render();
+  init(); showTab(currentTab);
   if(online && serverVersion===null) pushNow(); // lần đầu: đưa dữ liệu lên máy chủ
 }
 function init(){
@@ -3464,7 +3519,7 @@ function renderSap(){
     if(k==='ret'||k==='pss') return `<td class="${g}">${!v||/^n\/?a$/i.test(v)?'<span class="chip c-na">NA</span>':`<span class="sscc">${esc(v)}</span>`}</td>`;
     return `<td class="${t||''} ${g} ${k==='name'||k==='recipe'?'left':''}">${esc(v)}</td>`; };
   const ind=k=>sapSort.key===k?`<span class="sortind">${sapSort.dir>0?'▲':'▼'}</span>`:'';
-  $('sapTable').innerHTML = `<thead><tr class="grp"><th colspan="7">THÔNG TIN</th><th colspan="3" class="g-sap gs">SAP / KIỂM NGHIỆM</th><th colspan="3" class="g-ret gs">RETENTION</th><th colspan="4" class="g-pss gs">PSS</th><th class="gs"></th></tr>
+  $('sapTable').innerHTML = `<colgroup>${SAP_VIEW.map(([k])=>`<col data-k="${k}">`).join('')}</colgroup><thead><tr class="grp"><th colspan="7">THÔNG TIN</th><th colspan="3" class="g-sap gs">SAP / KIỂM NGHIỆM</th><th colspan="3" class="g-ret gs">RETENTION</th><th colspan="4" class="g-pss gs">PSS</th><th class="gs"></th></tr>
     <tr>${SAP_VIEW.map(([k,l])=>`<th data-k="${k}" class="${GRP[k]||''}">${l} ${ind(k)}</th>`).join('')}</tr></thead>
     <tbody>${rows.length? rows.map(r=>`<tr data-id="${r._id}">${SAP_VIEW.map(c=>cell(r,c)).join('')}</tr>`).join('') : `<tr><td colspan="18" class="empty">Không có lô nào khớp bộ lọc</td></tr>`}</tbody>`;
   $('sapTable').querySelectorAll('thead tr:last-child th').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; sapSort = sapSort.key===k? {key:k,dir:-sapSort.dir}:{key:k,dir:1}; renderSap(); });

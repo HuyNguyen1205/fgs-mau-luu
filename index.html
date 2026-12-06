@@ -3725,10 +3725,11 @@ const appFormUrl = () => localStorage.getItem('appFormUrl') || APPFORM_DEF;
 function openResult(r){
   if(!r) return;
   const now=new Date(), name=r.name||'', recipe=r.recipe||'';
-  const info={batch:r.batch||'', pdate:isNum(r.mfg)?fmtDate(r.mfg):'', d:dmy(now), wk:String(isoWeek(now)), desc:descOf(name,recipe), code:r.code||'', name, recipe};
+  const sscc=/^\s*(n\/?a)?\s*$/i.test(String(r.ret??''))?'':String(r.ret).trim();   // SSCC mẫu lưu (Retention) – in dòng trên Batch code
+  const info={batch:r.batch||'', sscc, pdate:isNum(r.mfg)?fmtDate(r.mfg):'', d:dmy(now), wk:String(isoWeek(now)), desc:descOf(name,recipe), code:r.code||'', name, recipe};
   $('dlgTitle').textContent='Nhập kết quả – lô '+info.batch;
   $('dlgBody').innerHTML=`<div class="full kq-info">
-      <div><span>Batch code</span><b>${esc(info.batch)}</b></div><div><span>Ngày sản xuất</span><b>${esc(info.pdate||'—')}</b></div>
+      <div><span>Batch code</span><b class="kq-batch">${sscc?'SSCC: '+esc(sscc)+'<br>':''}${esc(info.batch)}</b></div><div><span>Ngày sản xuất</span><b>${esc(info.pdate||'—')}</b></div>
       <div><span>Ngày thực hiện</span><b>${esc(info.d)}</b></div><div><span>Tuần</span><b>${esc(info.wk)}</b></div>
       <div class="w2"><span>Mô tả mẫu phân tích</span><b>${esc(info.desc||'—')}</b><small>${esc(name)}${recipe?' · Recipe '+esc(recipe):' · chưa có Recipe'}</small></div></div>
     <div class="full kq-labs">${LABS.map(([k,l,s])=>`<button type="button" class="kq-lab" data-lab="${k}"><b>${l}</b><small>${s}</small></button>`).join('')}</div>

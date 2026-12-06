@@ -183,7 +183,26 @@ header{padding:8px 14px}
 #dTable th,#dTable td{padding:4px 6px}
 #dTable td.wrap{min-width:0;max-width:none;line-height:1.25}
 #dTable td.wrap.left{min-width:160px}
-.toolbar input[type=search]{min-width:220px}
+/* Lọc kiểu Excel */
+#sapTable thead th.xf-th{cursor:pointer}
+.xf-btn{display:inline-block;margin-left:2px;font-size:9px;line-height:12px;min-width:13px;text-align:center;border:1px solid #cfc6bb;border-radius:3px;background:#fff;color:#6b635a;vertical-align:middle}
+.xf-btn.on{background:#2b5c9e;border-color:#2b5c9e;color:#fff}
+#xfPop{position:fixed;z-index:60;width:250px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;font-size:12.5px}
+#xfPop .xf-h{font-weight:650;padding:4px 6px 6px;color:var(--accent)}
+#xfPop .xf-item{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 8px;border-radius:6px;font:inherit;cursor:pointer;color:var(--ink)}
+#xfPop .xf-item:hover{background:var(--na-bg)}
+#xfPop .xf-q{width:100%;margin:6px 0;padding:5px 8px;border:1px solid var(--line);border-radius:7px;font:inherit}
+#xfPop .xf-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:3px 0}
+#xfPop .xf-row{display:flex;align-items:center;gap:6px;padding:2px 8px;cursor:pointer;white-space:nowrap}
+#xfPop .xf-row:hover{background:#faf8f5}
+#xfPop .xf-row label{display:flex;align-items:center;gap:6px;cursor:pointer;flex:1}
+#xfPop .xf-all{font-weight:600;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px}
+#xfPop .xf-sub{padding-left:30px}
+#xfPop .xf-tw{width:12px;color:var(--muted);cursor:pointer;user-select:none}
+#xfPop .xf-n{margin-left:auto;color:var(--muted);font-size:11px}
+#xfPop .xf-f{display:flex;gap:6px;justify-content:flex-end;padding-top:6px}
+#presetChip b{margin-left:4px}
+.toolbar input[type=search]{min-width:260px}
 .toolbar{gap:6px;margin-bottom:8px}
 .toolbar input[type=search],.toolbar select{padding:5px 8px}
 .tablewrap{max-height:calc(100vh - 190px)}
@@ -223,24 +242,10 @@ header{padding:8px 14px}
   <!-- SAP -->
   <section id="tab-sap" class="">
     <div class="toolbar">
-      <input type="search" id="q" placeholder="Tìm mã, tên, batch, PO, SSCC, ghi chú…">
-      <select id="fMonth"><option value="">Tháng SX: tất cả</option><option value="2026-01">Tháng 1/2026</option><option value="2026-02">Tháng 2/2026</option><option value="2026-03">Tháng 3/2026</option><option value="2026-04">Tháng 4/2026</option><option value="2026-05">Tháng 5/2026</option><option value="2026-06">Tháng 6/2026</option><option value="2026-07">Tháng 7/2026</option><option value="2026-08">Tháng 8/2026</option><option value="2026-09">Tháng 9/2026</option><option value="2026-10">Tháng 10/2026</option><option value="2026-11">Tháng 11/2026</option></select>
-      <select id="fRecipe"><option value="">Recipe: tất cả</option><option value="300">300</option><option value="302C">302C</option><option value="302D">302D</option><option value="332">332</option><option value="352">352</option><option value="352 CT">352 CT</option><option value="352C">352C</option><option value="352I">352I</option><option value="355">355</option><option value="400">400</option><option value="400C">400C</option><option value="400C_LD">400C_LD</option><option value="400D">400D</option><option value="400RC (70/30)">400RC (70/30)</option><option value="400RC (85/15)">400RC (85/15)</option><option value="402">402</option><option value="402AL">402AL</option><option value="402AT">402AT</option><option value="450">450</option><option value="450RC (70/30)">450RC (70/30)</option><option value="450RC (85/15)">450RC (85/15)</option><option value="450S">450S</option><option value="450_LD">450_LD</option><option value="452">452</option><option value="452B20">452B20</option><option value="452C">452C</option><option value="452ORG">452ORG</option><option value="500">500</option><option value="502">502</option><option value="502C">502C</option><option value="505">505</option><option value="FGs">FGs</option><option value="L450">L450</option><option value="Semi-FGs">Semi-FGs</option></select>
-      <select id="fLab">
-        <option value="">Kiểm nghiệm: tất cả</option>
-        <option value="pending">Chưa xong (On-going/trống)</option>
-        <option value="done">Đã xong hết</option>
-      </select>
-      <select id="fSens" class="labf"><option value="">Sensory &amp; LabLine: tất cả</option><option value="done">Done</option><option value="ongoing">On-going</option><option value="na">NA</option><option value="blank">(Trống)</option></select>
-      <select id="fMicro" class="labf"><option value="">Micro: tất cả</option><option value="done">Done</option><option value="ongoing">On-going</option><option value="na">NA</option><option value="blank">(Trống)</option></select>
-      <select id="fOta" class="labf"><option value="">OTA: tất cả</option><option value="done">Done</option><option value="ongoing">On-going</option><option value="na">NA</option><option value="blank">(Trống)</option></select>
-      <select id="fRet">
-        <option value="">Retention: tất cả</option>
-      <option value="disposed">Retention: Đã hủy</option><option value="none">Retention: Không có mẫu</option><option value="overdue">Retention: Quá hạn hủy</option><option value="soon">Retention: Sắp đến hạn</option><option value="stored">Retention: Đang lưu</option><option value="waiting">Retention: Chờ xuất hàng</option></select>
-      <select id="fPss">
-        <option value="">PSS: tất cả</option>
-      <option value="disposed">PSS: Đã hủy</option><option value="none">PSS: Không có mẫu</option><option value="overdue">PSS: Quá hạn hủy</option><option value="soon">PSS: Sắp đến hạn</option><option value="stored">PSS: Đang lưu</option><option value="waiting">PSS: Chờ xuất hàng</option></select>
-      <button class="btn" id="btnClear">Xóa lọc</button>
+      <input type="search" id="q" placeholder="Tìm Item Code, Batch, PO, Recipe…" title="Chỉ tìm trong Item Code, Batch, PO và Recipe">
+      <span class="chip c-warn hidden" id="presetChip"></span>
+      <span class="note" id="xfInfo"></span>
+      <button class="btn" id="btnClear" title="Bỏ toàn bộ lọc cột và ô tìm kiếm">Xóa lọc</button>
       <div class="spacer"></div>
       <span class="note" id="sapCount">599 / 599 lô · 5.397.090,5 kg</span>
       <button class="btn primary" id="btnAdd">＋ Thêm lô</button>
@@ -3441,7 +3446,7 @@ function renderDash(){
     k(waiting.length,'Mẫu PSS chờ xuất hàng','', 'sap:waiting') +
     k(DB.rw.length,'Lô Rework','', 'rw');
   document.querySelectorAll('.kpi[data-go]').forEach(el=>el.onclick=()=>{ const [t,f]=el.dataset.go.split(':');
-    if(t==='sap'){ clearFilters(); if(f==='pending') fLab.value='pending'; if(f==='waiting') fPss.value='waiting'; }
+    if(t==='sap'){ clearFilters(); if(f==='pending') sapPreset='pending'; if(f==='waiting') colF.pssState=new Set([STATE.waiting[0]]); }
     if(t==='dispose'){ dType.value=f; } showTab(t); });
   // bars
   const byM = {}; rows.forEach(r=>{ const m=monthKey(r.mfg); if(m) byM[m]=(byM[m]||0)+1; });
@@ -3465,15 +3470,31 @@ function renderDash(){
 
 /* ---------- SAP table ---------- */
 const $ = id => document.getElementById(id);
-const q=$('q'), fMonth=$('fMonth'), fRecipe=$('fRecipe'), fLab=$('fLab'), fRet=$('fRet'), fPss=$('fPss'), dType=$('dType');
-const fSens=$('fSens'), fMicro=$('fMicro'), fOta=$('fOta');
-const LAB_FILTERS=[[fSens,'sensory'],[fMicro,'micro'],[fOta,'ota']];
+const q=$('q'), dType=$('dType');
 const labCat = v => !v ? 'blank' : /^done$/i.test(v) ? 'done' : /on-going/i.test(v) ? 'ongoing' : 'na';
-LAB_FILTERS.forEach(([sel])=>{ sel.add(new Option('Done','done')); sel.add(new Option('On-going','ongoing')); sel.add(new Option('NA','na')); sel.add(new Option('(Trống)','blank')); });
-Object.entries(STATE).forEach(([k,[l]])=>{ if(k!=='na'){ fRet.add(new Option('Retention: '+l,k)); fPss.add(new Option('PSS: '+l,k)); } });
-[q,fMonth,fRecipe,fLab,fRet,fPss,fSens,fMicro,fOta].forEach(el=>el.addEventListener('input',()=>renderSap()));
+q.addEventListener('input',()=>renderSap());
 $('btnClear').onclick=()=>{clearFilters();renderSap();};
-function clearFilters(){ [q,fMonth,fRecipe,fLab,fRet,fPss,fSens,fMicro,fOta].forEach(el=>el.value=''); }
+/* ---- Lọc kiểu Excel: mỗi cột 1 danh sách giá trị được chọn ---- */
+let colF = {};          // key -> Set nhãn được giữ lại
+let sapPreset = null;   // 'pending' = lô chưa xong kiểm nghiệm (từ ô Tổng quan)
+const BLANK='(Trống)', LAB_LBL={done:'Done',ongoing:'On-going',na:'NA',blank:BLANK};
+const DATE_COLS={mfg:1,loading:1,retDisp:1,pssDisp:1};
+function xfLabel(r,k){ const v=r[k];
+  if(k==='sensory'||k==='micro'||k==='ota') return LAB_LBL[labCat(v)];
+  if(k==='retState'||k==='pssState') return STATE[v]?STATE[v][0]:BLANK;
+  if(k==='retDisp'||k==='pssDisp') return isNum(v)?fmtMY(v):(v?String(v):BLANK);
+  if(DATE_COLS[k]) return isNum(v)?fmtDate(v):(v?String(v):BLANK);
+  if(k==='ret'||k==='pss') return !v?BLANK:/^n\/?a$/i.test(v)?'NA':String(v).trim();
+  if(k==='qty') return isNum(v)?fmtNum(v):(v?String(v):BLANK);
+  return (v==null||String(v).trim()==='')?BLANK:String(v).trim(); }
+function xfSortKey(r,k){ const v=r[k]; return (DATE_COLS[k]||k==='qty')&&isNum(v)? +v : null; }
+function clearFilters(){ q.value=''; colF={}; sapPreset=null; }
+function sapBaseRows(all, skipKey){ const term=q.value.trim().toLowerCase();
+  return all.filter(r=>{
+    if(term && !['code','batch','po','recipe'].some(k=>String(r[k]||'').toLowerCase().includes(term))) return false;
+    if(sapPreset==='pending' && !r.labPending) return false;
+    for(const k in colF){ if(k!==skipKey && !colF[k].has(xfLabel(r,k))) return false; }
+    return true; }); }
 let sapSort={key:null,dir:1};
 const SAP_VIEW = [
   ['code','Item Code','mono'],['name','Item Name','wrap'],['batch','Batch','mono'],['po','PO','mono'],['qty','Quantity','num'],['recipe','Recipe'],['mfg','MFG','date'],
@@ -3482,6 +3503,83 @@ const SAP_VIEW = [
   ['pss','SSCC','mono'],['loading','Loading Date','date'],['pssDisp','Ngày hủy','date'],['pssState','Trạng thái','state'],['remark','Remark','wrap']];
 const GRP = {sensory:'g-sap s1 gs fit',micro:'g-sap s2 fit',ota:'g-sap s3 fit',ret:'g-ret r1 gs fit',retDisp:'g-ret r2',retState:'g-ret r3 fit',pss:'g-pss p1 gs fit',loading:'g-pss p2',pssDisp:'g-pss p3',pssState:'g-pss p4 fit',remark:'gs'};
 function fillSelect(sel, values, label){ const cur=sel.value; sel.length=1; values.forEach(v=>sel.add(new Option(label(v),v))); sel.value=cur; }
+
+/* ---------- Popup lọc kiểu Excel ---------- */
+function closeXF(){ $('xfPop')?.remove(); document.removeEventListener('mousedown', xfOutside, true); }
+function xfOutside(e){ if(!e.target.closest('#xfPop')) closeXF(); }
+function openXF(k, th){
+  closeXF();
+  const all = window.__sapAll || DB.sap.map(derive);
+  const base = sapBaseRows(all, k);
+  const cnt = new Map(), sk = new Map();
+  base.forEach(r=>{ const l=xfLabel(r,k); cnt.set(l,(cnt.get(l)||0)+1); if(!sk.has(l)) sk.set(l,xfSortKey(r,k)); });
+  // giá trị đang bị ẩn bởi chính bộ lọc cột này vẫn phải hiện để chọn lại
+  const vals = [...cnt.keys()].sort((a,b)=>{ if(a===BLANK) return 1; if(b===BLANK) return -1;
+    const x=sk.get(a), y=sk.get(b); if(x!=null&&y!=null) return x-y; if(x!=null) return -1; if(y!=null) return 1;
+    return a.localeCompare(b,'vi',{numeric:true}); });
+  const cur = colF[k];
+  const isDate = k==='mfg'||k==='loading';
+  const label = (SAP_VIEW.find(c=>c[0]===k)||[,k])[1].replace(/<br>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
+  const pop = document.createElement('div'); pop.id='xfPop';
+  const az = DATE_COLS[k]? ['Cũ → Mới','Mới → Cũ'] : (k==='qty'? ['Nhỏ → Lớn','Lớn → Nhỏ'] : ['A → Z','Z → A']);
+  pop.innerHTML = `<div class="xf-h">${esc(label)}</div>
+    <button class="xf-item" data-s="1">↑ Sắp xếp ${az[0]}</button><button class="xf-item" data-s="-1">↓ Sắp xếp ${az[1]}</button>
+    ${cur?`<button class="xf-item" data-clear="1">✕ Bỏ lọc cột “${esc(label)}”</button>`:''}
+    <input type="search" class="xf-q" placeholder="Tìm trong danh sách…">
+    <div class="xf-list"></div>
+    <div class="xf-f"><button class="btn sm primary" data-ok>OK</button><button class="btn sm" data-cancel>Hủy</button></div>`;
+  document.body.appendChild(pop);
+  const list = pop.querySelector('.xf-list'), qi = pop.querySelector('.xf-q');
+  const state = new Map(vals.map(v=>[v, cur? cur.has(v) : true]));
+  const groups = new Map(); // tháng -> [giá trị]
+  const singles = [];
+  if(isDate) vals.forEach(v=>{ const m=/^\d\d\/(\d\d)\/(\d{4})$/.exec(v); if(!m){ singles.push(v); return; } const g=`Tháng ${+m[1]}/${m[2]}`; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(v); });
+  const open = new Set();
+  function draw(){
+    const term = qi.value.trim().toLowerCase();
+    const vis = vals.filter(v=>!term || v.toLowerCase().includes(term));
+    const allOn = vis.length && vis.every(v=>state.get(v)), someOn = vis.some(v=>state.get(v));
+    let h = `<label class="xf-row xf-all"><input type="checkbox" data-all ${allOn?'checked':''}> (Chọn tất cả${term?' kết quả tìm':''})</label>`;
+    if(isDate && !term){
+      for(const [g, vs] of groups){ const on=vs.every(v=>state.get(v)), some=vs.some(v=>state.get(v)), n=vs.reduce((a,v)=>a+cnt.get(v),0);
+        h += `<div class="xf-row xf-grp"><span class="xf-tw" data-g="${esc(g)}">${open.has(g)?'▾':'▸'}</span><label><input type="checkbox" data-g="${esc(g)}" ${on?'checked':''} ${!on&&some?'data-mixed':''}> ${esc(g)}</label><span class="xf-n">${n}</span></div>`;
+        if(open.has(g)) vs.forEach(v=>{ h += `<label class="xf-row xf-sub"><input type="checkbox" data-i="${vals.indexOf(v)}" ${state.get(v)?'checked':''}> ${esc(v)}<span class="xf-n">${cnt.get(v)}</span></label>`; }); }
+      singles.forEach(v=>{ h += `<label class="xf-row"><input type="checkbox" data-i="${vals.indexOf(v)}" ${state.get(v)?'checked':''}> ${esc(v)}<span class="xf-n">${cnt.get(v)}</span></label>`; });
+    } else vis.forEach(v=>{ h += `<label class="xf-row"><input type="checkbox" data-i="${vals.indexOf(v)}" ${state.get(v)?'checked':''}> ${esc(v)}<span class="xf-n">${cnt.get(v)}</span></label>`; });
+    if(!vis.length) h += '<div class="note" style="padding:6px">Không có giá trị khớp</div>';
+    list.innerHTML = h;
+    const a = list.querySelector('[data-all]'); a.indeterminate = !allOn && someOn;
+    list.querySelectorAll('[data-mixed]').forEach(c=>c.indeterminate=true);
+  }
+  list.addEventListener('change', e=>{ const c=e.target; const term=qi.value.trim().toLowerCase();
+    if(c.dataset.all!==undefined) vals.filter(v=>!term||v.toLowerCase().includes(term)).forEach(v=>state.set(v,c.checked));
+    else if(c.dataset.g!==undefined) groups.get(c.dataset.g).forEach(v=>state.set(v,c.checked));
+    else if(c.dataset.i!==undefined) state.set(vals[+c.dataset.i], c.checked);
+    draw(); });
+  list.addEventListener('click', e=>{ const tw=e.target.closest('.xf-tw'); if(!tw) return; const g=tw.dataset.g; open.has(g)?open.delete(g):open.add(g); draw(); });
+  qi.addEventListener('input', draw);
+  const apply = ()=>{ const term=qi.value.trim().toLowerCase();
+    let keep = vals.filter(v=>state.get(v) && (!term || v.toLowerCase().includes(term)));
+    if(!keep.length){ toast('Chọn ít nhất 1 giá trị'); return; }
+    if(keep.length===vals.length && !cur) delete colF[k];
+    else if(keep.length===vals.length) delete colF[k];
+    else colF[k] = new Set(keep);
+    closeXF(); renderSap(); };
+  pop.querySelector('[data-ok]').onclick = apply;
+  qi.addEventListener('keydown', e=>{ if(e.key==='Enter') apply(); });
+  pop.querySelector('[data-cancel]').onclick = closeXF;
+  pop.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ sapSort={key:k,dir:+b.dataset.s}; closeXF(); renderSap(); });
+  pop.querySelector('[data-clear]')?.addEventListener('click',()=>{ delete colF[k]; closeXF(); renderSap(); });
+  pop.addEventListener('keydown', e=>{ if(e.key==='Escape') closeXF(); });
+  draw();
+  const rc = th.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = Math.max(6, Math.min(rc.left, innerWidth - pw - 6))+'px';
+  pop.style.top = Math.max(6, Math.min(rc.bottom + 2, innerHeight - ph - 6))+'px';
+  setTimeout(()=>document.addEventListener('mousedown', xfOutside, true));
+  qi.focus();
+}
+$('sapTable').closest('.tablewrap').addEventListener('scroll', closeXF);
+
 function renderSap(){
   const all = DB.sap.map(derive);
   const fgMap = fgByCode();
@@ -3490,20 +3588,12 @@ function renderSap(){
   $('badCodeNote').innerHTML = `⚠ ${badCodes.length} lô có Item Code chưa có trong Danh mục mã (${[...new Set(badCodes.map(r=>esc(r.code)))].join(', ')}) – ô Item Code được tô đỏ. Hãy thêm mã ở tab <a href="#" id="goCodes">Danh mục mã</a>.`;
   $('goCodes')?.addEventListener('click',e=>{ e.preventDefault(); showTab('codes'); });
   const dl=$('fgCodes'); if(dl.childElementCount!==DB.fg.length) dl.innerHTML=DB.fg.map(f=>`<option value="${esc(f.item)}">${esc(f.name)}</option>`).join('');
-  fillSelect(fMonth,[...new Set(all.map(r=>monthKey(r.mfg)).filter(Boolean))].sort(), m=>'Tháng '+(+m.slice(5))+'/'+m.slice(0,4));
-  fillSelect(fRecipe,[...new Set(all.map(r=>r.recipe).filter(Boolean))].sort(), v=>v);
-  const term=q.value.trim().toLowerCase();
-  let rows = all.filter(r=>{
-    if(term && !['code','name','batch','po','ret','pss','remark','recipe'].some(k=>(r[k]||'').toLowerCase().includes(term))) return false;
-    if(fMonth.value && monthKey(r.mfg)!==fMonth.value) return false;
-    if(fRecipe.value && r.recipe!==fRecipe.value) return false;
-    if(fLab.value==='pending' && !r.labPending) return false;
-    if(fLab.value==='done' && r.labPending) return false;
-    if(fRet.value && r.retState!==fRet.value) return false;
-    if(fPss.value && r.pssState!==fPss.value) return false;
-    for(const [sel,k] of LAB_FILTERS) if(sel.value && labCat(r[k])!==sel.value) return false;
-    return true; });
+  let rows = sapBaseRows(all);
+  window.__sapAll = all;
   if(sapSort.key){ const k=sapSort.key; rows.sort((a,b)=>{ const x=a[k]??'', y=b[k]??''; return (isNum(x)&&isNum(y)? x-y : String(x).localeCompare(String(y),'vi',{numeric:true}))*sapSort.dir; }); }
+  const nf=Object.keys(colF).length; $('xfInfo').textContent = nf? 'Đang lọc '+nf+' cột':''; $('btnClear').classList.toggle('primary', !!(nf||q.value||sapPreset));
+  $('presetChip').classList.toggle('hidden',!sapPreset); $('presetChip').innerHTML = sapPreset==='pending'?'Lô chưa xong kiểm nghiệm <b style="cursor:pointer" id="presetX">✕</b>':'';
+  $('presetX')?.addEventListener('click',()=>{ sapPreset=null; renderSap(); });
   $('sapCount').textContent = rows.length+' / '+all.length+' lô · '+fmtNum(rows.reduce((a,r)=>a+(+r.qty||0),0))+' kg';
   const cell=(r,[k,,t])=>{ const v=r[k], g=GRP[k]||'';
     if(k==='code' && !fgMap.has(v)) return `<td class="ed"><input class="cell-in bad" data-id="${r._id}" data-f="code" value="${esc(v)}" list="fgCodes" size="9" title="⚠ Mã ${esc(v)} chưa có trong Danh mục mã – thêm mã ở tab Danh mục mã"></td>`;
@@ -3522,9 +3612,9 @@ function renderSap(){
     return `<td class="${t||''} ${g} ${k==='name'||k==='recipe'?'left':''}">${esc(v)}</td>`; };
   const ind=k=>sapSort.key===k?`<span class="sortind">${sapSort.dir>0?'▲':'▼'}</span>`:'';
   $('sapTable').innerHTML = `<colgroup>${SAP_VIEW.map(([k])=>`<col data-k="${k}">`).join('')}</colgroup><thead><tr class="grp"><th colspan="7">THÔNG TIN</th><th colspan="3" class="g-sap gs">SAP / KIỂM NGHIỆM</th><th colspan="3" class="g-ret gs">RETENTION</th><th colspan="4" class="g-pss gs">PSS</th><th class="gs"></th></tr>
-    <tr>${SAP_VIEW.map(([k,l])=>`<th data-k="${k}" class="${GRP[k]||''}">${l} ${ind(k)}</th>`).join('')}</tr></thead>
+    <tr>${SAP_VIEW.map(([k,l])=>`<th data-k="${k}" class="${GRP[k]||''} xf-th" title="Bấm để lọc / sắp xếp">${l} ${ind(k)}<span class="xf-btn ${colF[k]?'on':''}">${colF[k]?'⧩':'▾'}</span></th>`).join('')}</tr></thead>
     <tbody>${rows.length? rows.map(r=>`<tr data-id="${r._id}">${SAP_VIEW.map(c=>cell(r,c)).join('')}</tr>`).join('') : `<tr><td colspan="18" class="empty">Không có lô nào khớp bộ lọc</td></tr>`}</tbody>`;
-  $('sapTable').querySelectorAll('thead tr:last-child th').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; sapSort = sapSort.key===k? {key:k,dir:-sapSort.dir}:{key:k,dir:1}; renderSap(); });
+  $('sapTable').querySelectorAll('thead tr:last-child th').forEach(th=>th.onclick=e=>{ e.stopPropagation(); openXF(th.dataset.k, th); });
   $('sapTable').querySelectorAll('tbody tr[data-id]').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('td.ed')) return; editSap(+tr.dataset.id); });
   $('sapTable').querySelectorAll('select.cell-sel').forEach(sel=>sel.addEventListener('change',()=>{
     const r=DB.sap.find(x=>x._id===+sel.dataset.id); if(!r) return; const f=sel.dataset.f;

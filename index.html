@@ -248,7 +248,7 @@ header{padding:8px 14px}
   <h1>Quản lý mẫu lưu – FGs 2026<small id="srcInfo">Nguồn: 2026 - MASTER SAP.xlsm · nạp lúc 16:17:40 29/11/2026 · thay đổi được lưu trong trình duyệt này</small></h1>
   <nav id="tabs">
     <button data-tab="dash" class="">Tổng quan</button>
-    <button data-tab="sap" class="active">Mẫu lưu (FGs + Rework)</button>
+    <button data-tab="sap" class="active">Mẫu lưu</button>
     <button data-tab="codes">Danh mục mã</button>
   </nav>
   <div class="spacer"></div>
@@ -3464,7 +3464,9 @@ const monthKey = mfg => isNum(mfg) ? new Date(serialToMs(mfg)).toISOString().sli
 let currentTab='dash';
 document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) showTab(b.dataset.tab); });
 function showTab(t){ currentTab=t; document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
-  document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+t)); render(); }
+  document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+t)); render();
+  if(t==='sap'){ const w=$('sapTable').closest('.tablewrap'); w.scrollTop=w.scrollHeight; setTimeout(()=>{ w.scrollTop=w.scrollHeight; },50); }   // vào tab Mẫu lưu: luôn ở cuối bảng (lô mới nhất)
+}
 function render(){ rebuildShipIndex(); ({dash:renderDash,sap:renderSap,dispose:renderDispose,rw:()=>renderSimple('rw'),ship:()=>renderSimple('ship'),codes:renderCodes})[currentTab](); }
 
 /* ---------- dashboard ---------- */

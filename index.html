@@ -3291,6 +3291,8 @@ const XL0 = Date.UTC(1899,11,30);
 const serialToMs = s => XL0 + Math.round(+s)*DAY;
 const msToSerial = ms => Math.round((ms - XL0)/DAY);
 const isNum = v => v!==null && v!=='' && v!==undefined && !isNaN(+v);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtMY(s){ if(!isNum(s)) return s ?? ''; const d=new Date(serialToMs(s)); return MON[d.getUTCMonth()]+'-'+String(d.getUTCFullYear()%100).padStart(2,'0'); } // ngày hủy: mmm-yy
 function fmtDate(s){ if(!isNum(s)) return s ?? ''; const d=new Date(serialToMs(s)); return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear(); }
 function isoDate(s){ if(!isNum(s)) return ''; return new Date(serialToMs(s)).toISOString().slice(0,10); }
 function isoToSerial(v){ if(!v) return ''; return msToSerial(Date.parse(v+'T00:00:00Z')); }
@@ -3455,7 +3457,7 @@ function renderDash(){
   const mini = (list, cols) => list.length ? '<table><tbody>'+list.map(r=>`<tr data-id="${r._id}">${cols(r)}</tr>`).join('')+'</tbody></table>' : '<div class="empty">Không có mục nào 🎉</div>';
   pssDue.sort((a,b)=>a.pssDisp-b.pssDisp);
   document.getElementById('dueCount').textContent='· '+pssDue.length;
-  document.getElementById('dueList').innerHTML = mini(pssDue, r=>`<td class="mono">${esc(r.batch)}</td><td>${esc(r.recipe)}</td><td>PSS ${esc(r.pss)}</td><td>${fmtDate(r.pssDisp)}</td><td>${chipState(r.pssState)}</td>`);
+  document.getElementById('dueList').innerHTML = mini(pssDue, r=>`<td class="mono">${esc(r.batch)}</td><td>${esc(r.recipe)}</td><td>PSS ${esc(r.pss)}</td><td>${fmtMY(r.pssDisp)}</td><td>${chipState(r.pssState)}</td>`);
   document.getElementById('pendCount').textContent='· '+pend.length;
   document.getElementById('pendList').innerHTML = mini(pend, r=>`<td class="mono">${esc(r.batch)}</td><td>${esc(r.recipe)}</td><td>${chipLab(r.sensory)}</td><td>${chipLab(r.micro)}</td><td>${chipLab(r.ota)}</td>`);
   document.querySelectorAll('#dueList tr,#pendList tr').forEach(tr=>tr.onclick=()=>editSap(+tr.dataset.id));
@@ -3510,7 +3512,7 @@ function renderSap(){
       return `<td class="ed ${g}"><select class="cell-sel st st-${v} ${cur?'manual':''}" data-id="${r._id}" data-f="${sf}" title="${cur?'Đang chọn tay – chọn dòng đầu để quay về tự động':'Trạng thái tự động – chọn để ghi đè'}">
         <option value="">${STATE[auto][0]}</option>${(k==='retState'?RET_OVR:PSS_OVR).filter(o=>OVERRIDE[o]!==auto||cur===o).map(o=>`<option ${cur===o?'selected':''}>${o}</option>`).join('')}</select></td>`; }
     if(t==='date'){ const urgent = (k==='retDisp'&&['overdue','soon'].includes(r.retState)) || (k==='pssDisp'&&['overdue','soon'].includes(r.pssState));
-      const txt = isNum(v) ? fmtDate(v) : (v ? `<span class="chip ${v==='In Storage'||v==='Pending Shipment'?'c-info':'c-na'}">${esc(v)}</span>` : '');
+      const txt = isNum(v) ? ((k==='retDisp'||k==='pssDisp') ? fmtMY(v) : fmtDate(v)) : (v ? `<span class="chip ${v==='In Storage'||v==='Pending Shipment'?'c-info':'c-na'}">${esc(v)}</span>` : '');
       return `<td class="${g} dt ${urgent?'urgent-'+(k==='retDisp'?r.retState:r.pssState):''}">${txt}</td>`; }
     if(t==='lab'){ const c=labCat(v); return `<td class="ed ${g}"><select class="cell-sel lab-${c}" data-id="${r._id}" data-f="${k}" title="Chọn kết quả ${k==='sensory'?'Sensory & LabLine':k==='micro'?'Micro':'OTA'}">
       ${LAB_OPTS.map(o=>`<option value="${o}" ${(c==='blank'?'':v)===o?'selected':''}>${o||'—'}</option>`).join('')}</select></td>`; }
@@ -3584,7 +3586,7 @@ function addSap(){
     if(bad) msg.innerHTML = `⚠ Item Code <b>${esc(code)}</b> chưa có trong Danh mục mã. Hãy thêm mã này vào danh mục FGs trước khi thêm lô. <button type="button" class="btn sm" id="goAddCode">＋ Thêm mã vào danh mục</button>`;
     if(bad) $('goAddCode').onclick=()=>{ $('dlg').close(); showTab('codes'); editSimple('fg',null,{item:code}); };
     const name=fg?.name||'', po=code&&batch?calcPO(code,name,batch):'', mfg=calcMFG(batch);
-    $('addPreview').innerHTML = fg||batch ? `<b>Tự động:</b> ${fg?esc(fg.name)+' · Recipe '+esc(fg.recipe):'—'}${po?' · PO '+esc(po):''}${mfg!==''?' · MFG '+fmtDate(mfg)+' · Hủy Retention '+fmtDate(calcRetDisp(name,mfg)):''}` : '<span class="note">Item Name, Recipe, PO, MFG, ngày hủy và trạng thái sẽ được tự tính.</span>';
+    $('addPreview').innerHTML = fg||batch ? `<b>Tự động:</b> ${fg?esc(fg.name)+' · Recipe '+esc(fg.recipe):'—'}${po?' · PO '+esc(po):''}${mfg!==''?' · MFG '+fmtDate(mfg)+' · Hủy Retention '+fmtMY(calcRetDisp(name,mfg)):''}` : '<span class="note">Item Name, Recipe, PO, MFG, ngày hủy và trạng thái sẽ được tự tính.</span>';
     return {code,batch,fg}; };
   f.code.addEventListener('input',check); f.batch.addEventListener('input',check); check();
   $('dlgDelete').classList.add('hidden');
@@ -3618,17 +3620,17 @@ function editSap(id){
     <div class="sec">SAP / KIỂM NGHIỆM</div>
     ${sel('sensory','Sensory & LabLine',LAB_OPTS)}${sel('micro','Micro',LAB_OPTS)}${sel('ota','OTA',LAB_OPTS)}
     <div class="sec">RETENTION</div>
-    ${inp('ret','Retention SSCC')}${inp('retDisp_v','Ngày hủy mẫu',{ro:true,val:fmtDate(d.retDisp),hint:'FREEZE +39 th · ARABICA +15 th · FROZEN +21 th'})}${sel('retStatus','Retention Status',['',...RET_OVR.filter(o=>OVERRIDE[o]!==d.retAuto||rec.retStatus===o)],STATE[d.retAuto||'stored'][0])}
+    ${inp('ret','Retention SSCC')}${inp('retDisp_v','Ngày hủy mẫu',{ro:true,val:fmtMY(d.retDisp),hint:'FREEZE +39 th · ARABICA +15 th · FROZEN +21 th'})}${sel('retStatus','Retention Status',['',...RET_OVR.filter(o=>OVERRIDE[o]!==d.retAuto||rec.retStatus===o)],STATE[d.retAuto||'stored'][0])}
     <div class="sec">PSS</div>
-    ${inp('pss','PSS SSCC')}${inp('loading_v','Loading Date',{ro:true,val:fmtDate(d.loading),hint:'Lấy từ sheet Shipping theo Batch'})}${inp('pssDisp_v','Ngày hủy PSS',{ro:true,val:fmtDate(d.pssDisp),hint:'Loading Date +3 tháng'})}
+    ${inp('pss','PSS SSCC')}${inp('loading_v','Loading Date',{ro:true,val:fmtDate(d.loading),hint:'Lấy từ sheet Shipping theo Batch'})}${inp('pssDisp_v','Ngày hủy PSS',{ro:true,val:fmtMY(d.pssDisp),hint:'Loading Date +3 tháng'})}
     ${sel('pssStatus','PSS Status',['',...PSS_OVR.filter(o=>OVERRIDE[o]!==d.pssAuto||rec.pssStatus===o)],STATE[d.pssAuto||'none'][0])}
     ${inp('remark','Remark',{cls:'two'})}`;
   const f=$('dlgForm');
   const autofill=()=>{ const code=f.code.value.trim(), batch=f.batch.value.trim(); const fg=fgByCode().get(code);
     if(fg){ f.name.value=fg.name; if(fg.recipe && fg.recipe!=='0') f.recipe.value=fg.recipe; }
     if(code && batch){ f.po.value=calcPO(code,f.name.value,batch); const m=calcMFG(batch); if(m) f.mfg.value=isoDate(m); }
-    const mfg=isoToSerial(f.mfg.value); f.retDisp_v.value=fmtDate(calcRetDisp(f.name.value,mfg));
-    const tmp={po:f.po.value,batch}; const ld=calcLoading(tmp); f.loading_v.value=fmtDate(ld); f.pssDisp_v.value=fmtDate(calcPssDisp(ld,tmp.po)); };
+    const mfg=isoToSerial(f.mfg.value); f.retDisp_v.value=fmtMY(calcRetDisp(f.name.value,mfg));
+    const tmp={po:f.po.value,batch}; const ld=calcLoading(tmp); f.loading_v.value=fmtDate(ld); f.pssDisp_v.value=fmtMY(calcPssDisp(ld,tmp.po)); };
   f.code.addEventListener('change',autofill); f.batch.addEventListener('change',autofill);
   const markCode=()=>{ const bad=!fgByCode().has(f.code.value.trim()); f.code.classList.toggle('bad',bad); f.code.title = bad ? '⚠ Mã chưa có trong Danh mục mã – thêm mã ở tab Danh mục mã trước' : ''; };
   f.code.addEventListener('input',markCode); markCode();
@@ -3661,7 +3663,7 @@ function renderDispose(){
     ${type==='pss'?'<th>Loading Date</th>':''}<th>SSCC</th><th>Ngày hủy</th><th>Trạng thái</th><th>Remark</th></tr></thead><tbody>`+
     (rows.length? rows.map(r=>`<tr data-id="${r._id}"><td><input type="checkbox" class="chk" ${dChecked.has(r._id)?'checked':''}></td><td class="mono">${esc(r.batch)}</td><td class="mono">${esc(r.code)}</td>
       <td class="wrap left">${esc(r.name)}</td><td class="left">${esc(r.recipe)}</td><td>${fmtDate(r.mfg)}</td>${type==='pss'?`<td>${fmtDate(r.loading)}</td>`:''}<td class="mono">${esc(r[sk[0]])}</td>
-      <td>${fmtDate(r[sk[1]])}</td><td>${chipState(r[sk[2]])}</td><td class="wrap">${esc(r.remark)}</td></tr>`).join('')
+      <td>${fmtMY(r[sk[1]])}</td><td>${chipState(r[sk[2]])}</td><td class="wrap">${esc(r.remark)}</td></tr>`).join('')
       : `<tr><td colspan="11" class="empty">Không có mẫu ${type==='pss'?'PSS':'Retention'} nào đến hạn hủy trước ${fmtDate(msToSerial(until))}</td></tr>`)+'</tbody>';
   $('dSel').textContent = rows.length+' mẫu · đã chọn '+dChecked.size;
   $('chkAll')?.addEventListener('change',e=>{ rows.forEach(r=>e.target.checked?dChecked.add(r._id):dChecked.delete(r._id)); renderDispose(); });

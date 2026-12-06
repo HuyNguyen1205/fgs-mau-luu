@@ -202,6 +202,8 @@ header{padding:8px 14px}
 #xfPop .xf-n{margin-left:auto;color:var(--muted);font-size:11px}
 #xfPop .xf-f{display:flex;gap:6px;justify-content:flex-end;padding-top:6px}
 #presetChip b{margin-left:4px}
+#sapTable tr.rw-row td{background-image:linear-gradient(#f3eefc,#f3eefc)}
+#sapTable tr.rw-row td:first-child{box-shadow:inset 3px 0 #8b5cf6}
 .toolbar input[type=search]{min-width:260px}
 .toolbar{gap:6px;margin-bottom:8px}
 .toolbar input[type=search],.toolbar select{padding:5px 8px}
@@ -213,10 +215,7 @@ header{padding:8px 14px}
   <h1>Quản lý mẫu lưu – FGs 2026<small id="srcInfo">Nguồn: 2026 - MASTER SAP.xlsm · nạp lúc 16:17:40 29/11/2026 · thay đổi được lưu trong trình duyệt này</small></h1>
   <nav id="tabs">
     <button data-tab="dash" class="">Tổng quan</button>
-    <button data-tab="sap" class="active">Mẫu FGs (SAP)</button>
-    <button data-tab="dispose">Hủy mẫu</button>
-    <button data-tab="rw">Rework</button>
-    <button data-tab="ship">Shipping</button>
+    <button data-tab="sap" class="active">Mẫu lưu (FGs + Rework)</button>
     <button data-tab="codes">Danh mục mã</button>
   </nav>
   <div class="spacer"></div>
@@ -248,6 +247,7 @@ header{padding:8px 14px}
       <button class="btn" id="btnClear" title="Bỏ toàn bộ lọc cột và ô tìm kiếm">Xóa lọc</button>
       <div class="spacer"></div>
       <span class="note" id="sapCount">599 / 599 lô · 5.397.090,5 kg</span>
+      <button class="btn" id="btnAddRw" title="Thêm lô Rework">＋ Lô Rework</button>
       <button class="btn primary" id="btnAdd">＋ Thêm lô</button>
     </div>
     <div class="codeMsg hidden" id="badCodeNote" style="margin-bottom:10px">⚠ 0 lô có Item Code chưa có trong Danh mục mã () – ô Item Code được tô đỏ. Hãy thêm mã ở tab <a href="file:///C:/Users/DELL/AppData/Roaming/Claude/scratch-workspaces/0642be6a-9925-4600-bf9e-b9fa14d642a1/db4e398d-2f22-438b-bf4b-9a146b8b6c75/scratch-2026-11-29-55964b/quan-ly-mau.html#" id="goCodes">Danh mục mã</a>.</div>
@@ -3445,9 +3445,11 @@ function renderDash(){
     k(retDue.length,'Mẫu Retention quá hạn / sắp hủy', retDue.length?'bad':'ok','dispose:ret') +
     k(waiting.length,'Mẫu PSS chờ xuất hàng','', 'sap:waiting') +
     k(DB.rw.length,'Lô Rework','', 'rw');
-  document.querySelectorAll('.kpi[data-go]').forEach(el=>el.onclick=()=>{ const [t,f]=el.dataset.go.split(':');
+  document.querySelectorAll('.kpi[data-go]').forEach(el=>el.onclick=()=>{ let [t,f]=el.dataset.go.split(':');
     if(t==='sap'){ clearFilters(); if(f==='pending') sapPreset='pending'; if(f==='waiting') colF.pssState=new Set([STATE.waiting[0]]); }
-    if(t==='dispose'){ dType.value=f; } showTab(t); });
+    if(t==='dispose'){ clearFilters(); colF[f==='pss'?'pssState':'retState']=new Set([STATE.overdue[0],STATE.soon[0]]); t='sap'; }
+    if(t==='rw'){ clearFilters(); sapPreset='rw'; t='sap'; }
+    showTab(t); });
   // bars
   const byM = {}; rows.forEach(r=>{ const m=monthKey(r.mfg); if(m) byM[m]=(byM[m]||0)+1; });
   const ms = Object.keys(byM).sort(); const max = Math.max(1,...Object.values(byM));
@@ -3493,9 +3495,10 @@ function sapBaseRows(all, skipKey){ const term=q.value.trim().toLowerCase();
   return all.filter(r=>{
     if(term && !['code','batch','po','recipe'].some(k=>String(r[k]||'').toLowerCase().includes(term))) return false;
     if(sapPreset==='pending' && !r.labPending) return false;
+    if(sapPreset==='rw' && !r._rw) return false;
     for(const k in colF){ if(k!==skipKey && !colF[k].has(xfLabel(r,k))) return false; }
     return true; }); }
-let sapSort={key:null,dir:1};
+let sapSort={key:'batch',dir:1};
 const SAP_VIEW = [
   ['code','Item Code','mono'],['name','Item Name','wrap'],['batch','Batch','mono'],['po','PO','mono'],['qty','Quantity','num'],['recipe','Recipe'],['mfg','MFG','date'],
   ['sensory','Sensory&nbsp;&amp;<br>LabLine','lab'],['micro','Micro','lab'],['ota','OTA','lab'],
@@ -3580,10 +3583,15 @@ function openXF(k, th){
 }
 $('sapTable').closest('.tablewrap').addEventListener('scroll', closeXF);
 
+/* Lô Rework hiển thị chung bảng Mẫu lưu: SAP = 1 → Sensory & LabLine = Done; Moisture → Remark */
+const isOne = v => /^(1|true)$/i.test(String(v??'').trim());
+function rwRow(r){ const c = DB.rwc.find(x=>x.item===r.code);
+  return {_id:r._id, _rw:true, code:r.code, name:r.name || c?.name || '', batch:r.batch, qty:r.qty, recipe:c?.recipe && c.recipe!=='0' ? c.recipe : '',
+    mfg:r.mfg, sensory:isOne(r.sap)?'Done':'', remark:r.moisture ?? '', labPending:false, retState:'na', pssState:'na', retAuto:'na', pssAuto:'na'}; }
 function renderSap(){
-  const all = DB.sap.map(derive);
+  const all = DB.sap.map(derive).concat(DB.rw.map(rwRow));
   const fgMap = fgByCode();
-  const badCodes = all.filter(r=>!fgMap.has(r.code));
+  const badCodes = all.filter(r=>!r._rw && !fgMap.has(r.code));
   $('badCodeNote').classList.toggle('hidden', !badCodes.length);
   $('badCodeNote').innerHTML = `⚠ ${badCodes.length} lô có Item Code chưa có trong Danh mục mã (${[...new Set(badCodes.map(r=>esc(r.code)))].join(', ')}) – ô Item Code được tô đỏ. Hãy thêm mã ở tab <a href="#" id="goCodes">Danh mục mã</a>.`;
   $('goCodes')?.addEventListener('click',e=>{ e.preventDefault(); showTab('codes'); });
@@ -3592,10 +3600,17 @@ function renderSap(){
   window.__sapAll = all;
   if(sapSort.key){ const k=sapSort.key; rows.sort((a,b)=>{ const x=a[k]??'', y=b[k]??''; return (isNum(x)&&isNum(y)? x-y : String(x).localeCompare(String(y),'vi',{numeric:true}))*sapSort.dir; }); }
   const nf=Object.keys(colF).length; $('xfInfo').textContent = nf? 'Đang lọc '+nf+' cột':''; $('btnClear').classList.toggle('primary', !!(nf||q.value||sapPreset));
-  $('presetChip').classList.toggle('hidden',!sapPreset); $('presetChip').innerHTML = sapPreset==='pending'?'Lô chưa xong kiểm nghiệm <b style="cursor:pointer" id="presetX">✕</b>':'';
+  $('presetChip').classList.toggle('hidden',!sapPreset); $('presetChip').innerHTML = sapPreset ? (sapPreset==='rw'?'Chỉ lô Rework':'Lô chưa xong kiểm nghiệm')+' <b style="cursor:pointer" id="presetX">✕</b>' : '';
   $('presetX')?.addEventListener('click',()=>{ sapPreset=null; renderSap(); });
   $('sapCount').textContent = rows.length+' / '+all.length+' lô · '+fmtNum(rows.reduce((a,r)=>a+(+r.qty||0),0))+' kg';
   const cell=(r,[k,,t])=>{ const v=r[k], g=GRP[k]||'';
+    if(r._rw){
+      if(k==='sensory') return `<td class="ed ${g}"><select class="cell-sel lab-${v?'done':'blank'}" data-id="${r._id}" data-f="sap" title="Cột SAP của Rework: Done = 1"><option value="" ${v?'':'selected'}>—</option><option value="Done" ${v?'selected':''}>Done</option></select></td>`;
+      if(k==='remark') return `<td class="ed ${g}"><input class="cell-in rm" data-id="${r._id}" data-f="moisture" value="${esc(v)}" placeholder="Moisture…" title="Moisture (%) của lô Rework – Enter để lưu"></td>`;
+      if(k==='qty') return `<td class="num ${g}">${fmtNum(v)}</td>`;
+      if(k==='mfg') return `<td class="${g} dt">${isNum(v)?fmtDate(v):esc(v||'')}</td>`;
+      if(['code','batch','po','name','recipe'].includes(k)) return `<td class="${t||''} ${g} ${k==='name'||k==='recipe'?'left':''}">${esc(v||'')}</td>`;
+      return `<td class="${g}"></td>`; }
     if(k==='code' && !fgMap.has(v)) return `<td class="ed"><input class="cell-in bad" data-id="${r._id}" data-f="code" value="${esc(v)}" list="fgCodes" size="9" title="⚠ Mã ${esc(v)} chưa có trong Danh mục mã – thêm mã ở tab Danh mục mã"></td>`;
     if(EDITABLE[k]){ const sc=k==='ret'||k==='pss'; return `<td class="ed ${g}"><input class="cell-in ${k==='qty'?'n':''} ${sc?'sc':''} ${k==='remark'?'rm':''}" ${k==='remark'?'placeholder="Thêm ghi chú…"':''} data-id="${r._id}" data-f="${k}" value="${esc(v)}" ${k==='code'?'list="fgCodes"':''} ${k==='qty'?'inputmode="decimal"':''} title="${sc&&v?esc(v)+' – ':''}Sửa trực tiếp – Enter để lưu, Esc để hủy" ${sc?'placeholder="NA"':''} size="${sc?1:EDITABLE[k]}"></td>`; }
     if(t==='state'){ const sf = k==='retState'?'retStatus':'pssStatus', auto = r[k==='retState'?'retAuto':'pssAuto'], cur = OVERRIDE[r[sf]] ? r[sf] : '';
@@ -3613,11 +3628,13 @@ function renderSap(){
   const ind=k=>sapSort.key===k?`<span class="sortind">${sapSort.dir>0?'▲':'▼'}</span>`:'';
   $('sapTable').innerHTML = `<colgroup>${SAP_VIEW.map(([k])=>`<col data-k="${k}">`).join('')}</colgroup><thead><tr class="grp"><th colspan="7">THÔNG TIN</th><th colspan="3" class="g-sap gs">SAP / KIỂM NGHIỆM</th><th colspan="3" class="g-ret gs">RETENTION</th><th colspan="4" class="g-pss gs">PSS</th><th class="gs"></th></tr>
     <tr>${SAP_VIEW.map(([k,l])=>`<th data-k="${k}" class="${GRP[k]||''} xf-th" title="Bấm để lọc / sắp xếp">${l} ${ind(k)}<span class="xf-btn ${colF[k]?'on':''}">${colF[k]?'⧩':'▾'}</span></th>`).join('')}</tr></thead>
-    <tbody>${rows.length? rows.map(r=>`<tr data-id="${r._id}">${SAP_VIEW.map(c=>cell(r,c)).join('')}</tr>`).join('') : `<tr><td colspan="18" class="empty">Không có lô nào khớp bộ lọc</td></tr>`}</tbody>`;
+    <tbody>${rows.length? rows.map(r=>`<tr data-id="${r._id}" class="${r._rw?'rw-row':''}" ${r._rw?'title="Lô Rework – bấm để sửa"':''}>${SAP_VIEW.map(c=>cell(r,c)).join('')}</tr>`).join('') : `<tr><td colspan="18" class="empty">Không có lô nào khớp bộ lọc</td></tr>`}</tbody>`;
   $('sapTable').querySelectorAll('thead tr:last-child th').forEach(th=>th.onclick=e=>{ e.stopPropagation(); openXF(th.dataset.k, th); });
-  $('sapTable').querySelectorAll('tbody tr[data-id]').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('td.ed')) return; editSap(+tr.dataset.id); });
+  $('sapTable').querySelectorAll('tbody tr[data-id]').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('td.ed')) return; const id=+tr.dataset.id; if(tr.classList.contains('rw-row')) editSimple('rw', id); else editSap(id); });
   $('sapTable').querySelectorAll('select.cell-sel').forEach(sel=>sel.addEventListener('change',()=>{
-    const r=DB.sap.find(x=>x._id===+sel.dataset.id); if(!r) return; const f=sel.dataset.f;
+    const f=sel.dataset.f;
+    if(f==='sap'){ const w=DB.rw.find(x=>x._id===+sel.dataset.id); if(!w) return; w.sap = sel.value ? '1' : '0'; save(); renderSap(); toast(`Lô ${w.batch}: SAP → ${sel.value?'1 (Done)':'0'}`); return; }
+    const r=DB.sap.find(x=>x._id===+sel.dataset.id); if(!r) return;
     if(sel.value) r[f]=sel.value; else delete r[f];
     save(); renderSap(); toast(`Lô ${r.batch}: ${FIELD_LABEL[f]} → ${sel.value || (f.endsWith('Status')?'tự động':'(trống)')}`);
   }));
@@ -3635,6 +3652,9 @@ function renderSap(){
 const EDITABLE = {code:9, batch:12, qty:7, ret:5, pss:5, remark:28};
 const FIELD_LABEL = {remark:'Remark',code:'Item Code',batch:'Batch',qty:'Quantity',ret:'Retention SSCC',pss:'PSS SSCC',sensory:'Sensory & LabLine',micro:'Micro',ota:'OTA',retStatus:'Trạng thái Retention',pssStatus:'Trạng thái PSS'};
 function inlineUpdate(id, f, raw){
+  if(f==='moisture'){ const w=DB.rw.find(x=>x._id===id); if(!w) return false; const val=raw.trim().replace(',','.');
+    if(val && isNaN(+val)){ toast('Moisture phải là số'); return false; }
+    if(val) w.moisture=val; else delete w.moisture; save(); toast('Đã cập nhật Moisture lô '+w.batch); return true; }
   const r = DB.sap.find(x=>x._id===id); if(!r) return false;
   let val = raw.trim();
   if(f==='qty' && val){ const n = +val.replace(/\s/g,'').replace(',','.'); if(isNaN(n) || n<0){ toast('Quantity phải là số'); return false; } val = String(n); }
@@ -3655,6 +3675,7 @@ function inlineUpdate(id, f, raw){
   return true;
 }
 $('btnAdd').onclick=()=>editSap(null);
+$('btnAddRw').onclick=()=>editSimple('rw', null);
 
 /* ---------- SAP form ---------- */
 const LAB_OPTS=['','Done','On-going','NA'];

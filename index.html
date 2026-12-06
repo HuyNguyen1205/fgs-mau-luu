@@ -202,6 +202,21 @@ header{padding:8px 14px}
 #xfPop .xf-n{margin-left:auto;color:var(--muted);font-size:11px}
 #xfPop .xf-f{display:flex;gap:6px;justify-content:flex-end;padding-top:6px}
 #presetChip b{margin-left:4px}
+/* Laptop (>=1280px): bảng vừa khít màn hình. Màn hình hẹp hơn (điện thoại, tablet): giữ cột đủ rộng để đọc, cuộn ngang trong bảng */
+#sapTable{min-width:1180px}
+.tablewrap{-webkit-overflow-scrolling:touch}
+@media(max-width:760px){
+  header{padding:8px 10px;gap:8px}
+  header h1{font-size:15px}
+  header h1 small{font-size:11px}
+  nav button{padding:6px 9px}
+  main{padding:8px}
+  .toolbar input[type=search]{min-width:0;flex:1 1 180px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+  .kpi .v{font-size:22px}
+  .tablewrap{max-height:calc(100vh - 150px)}
+  #xfPop{width:min(250px,92vw)}
+}
 .typeSel{grid-column:1/-1;display:flex;gap:16px;align-items:center;background:#f7f5f2;border-radius:8px;padding:8px 12px;font-size:13px}
 .typeSel>span{font-weight:650;color:var(--accent)}
 .typeSel label{flex-direction:row!important;align-items:center;gap:6px!important;font-size:13px!important;color:var(--ink)!important;cursor:pointer}

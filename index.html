@@ -202,6 +202,19 @@ header{padding:8px 14px}
 #xfPop .xf-n{margin-left:auto;color:var(--muted);font-size:11px}
 #xfPop .xf-f{display:flex;gap:6px;justify-content:flex-end;padding-top:6px}
 #presetChip b{margin-left:4px}
+#sapTable col[data-k=kq]{width:2.6%}
+#sapTable th.kq-th{font-size:10.5px;line-height:1.15;cursor:default}
+#sapTable td.kq-td{text-align:center;padding:2px}
+.kqBtn{border:1px solid var(--line);background:var(--panel);border-radius:6px;width:24px;height:22px;padding:0;cursor:pointer;font-size:13px;line-height:1;color:var(--accent)}
+.kqBtn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.kq-info{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;background:#f7f5f2;border-radius:8px;padding:10px 12px}
+.kq-info>div{display:flex;flex-direction:column;gap:1px}.kq-info .w2{grid-column:1/-1}
+.kq-info span{font-size:11.5px;color:var(--muted)}.kq-info b{font-size:14px}.kq-info small{font-size:11.5px;color:var(--muted)}
+.kq-labs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kq-lab{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;font:inherit;text-align:left}
+.kq-lab b{font-size:15px;color:var(--accent)}.kq-lab small{font-size:11.5px;color:var(--muted)}
+.kq-lab:hover{border-color:var(--accent);background:#fbf7f2}
+.kq-cfg summary{cursor:pointer;font-size:12px;color:var(--muted)}.kq-cfg input{width:100%;margin:6px 0 2px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12.5px}.kq-cfg small{font-size:11.5px;color:var(--muted)}
 /* Laptop (>=1280px): bảng vừa khít màn hình. Màn hình hẹp hơn (điện thoại, tablet): giữ cột đủ rộng để đọc, cuộn ngang trong bảng */
 #sapTable{min-width:1180px}
 .tablewrap{-webkit-overflow-scrolling:touch}
@@ -3647,10 +3660,11 @@ function renderSap(){
     if(k==='ret'||k==='pss') return `<td class="${g}">${!v||/^n\/?a$/i.test(v)?'<span class="chip c-na">NA</span>':`<span class="sscc">${esc(v)}</span>`}</td>`;
     return `<td class="${t||''} ${g} ${k==='name'||k==='recipe'?'left':''}">${esc(v)}</td>`; };
   const ind=k=>sapSort.key===k?`<span class="sortind">${sapSort.dir>0?'▲':'▼'}</span>`:'';
-  $('sapTable').innerHTML = `<colgroup>${SAP_VIEW.map(([k])=>`<col data-k="${k}">`).join('')}</colgroup><thead><tr class="grp"><th colspan="7">THÔNG TIN</th><th colspan="3" class="g-sap gs">SAP / KIỂM NGHIỆM</th><th colspan="3" class="g-ret gs">RETENTION</th><th colspan="4" class="g-pss gs">PSS</th><th class="gs"></th></tr>
-    <tr>${SAP_VIEW.map(([k,l])=>`<th data-k="${k}" class="${GRP[k]||''} xf-th" title="Bấm để lọc / sắp xếp">${l} ${ind(k)}<span class="xf-btn ${colF[k]?'on':''}">${colF[k]?'⧩':'▾'}</span></th>`).join('')}</tr></thead>
-    <tbody>${rows.length? rows.map(r=>`<tr data-id="${r._id}" class="${r._rw?'rw-row':''}" ${r._rw?'title="Lô Rework – bấm để sửa"':''}>${SAP_VIEW.map(c=>cell(r,c)).join('')}</tr>`).join('') : `<tr><td colspan="18" class="empty">Không có lô nào khớp bộ lọc</td></tr>`}</tbody>`;
-  $('sapTable').querySelectorAll('thead tr:last-child th').forEach(th=>th.onclick=e=>{ e.stopPropagation(); openXF(th.dataset.k, th); });
+  $('sapTable').innerHTML = `<colgroup><col data-k="kq">${SAP_VIEW.map(([k])=>`<col data-k="${k}">`).join('')}</colgroup><thead><tr class="grp"><th colspan="8">THÔNG TIN</th><th colspan="3" class="g-sap gs">SAP / KIỂM NGHIỆM</th><th colspan="3" class="g-ret gs">RETENTION</th><th colspan="4" class="g-pss gs">PSS</th><th class="gs"></th></tr>
+    <tr><th class="kq-th" title="Nhập kết quả vào App Form">Nhập<br>KQ</th>${SAP_VIEW.map(([k,l])=>`<th data-k="${k}" class="${GRP[k]||''} xf-th" title="Bấm để lọc / sắp xếp">${l} ${ind(k)}<span class="xf-btn ${colF[k]?'on':''}">${colF[k]?'⧩':'▾'}</span></th>`).join('')}</tr></thead>
+    <tbody>${rows.length? rows.map((r,i)=>`<tr data-id="${r._id}" class="${r._rw?'rw-row':''}" ${r._rw?'title="Lô Rework – bấm để sửa"':''}><td class="ed kq-td"><button type="button" class="kqBtn" data-i="${i}" title="Nhập kết quả lô ${esc(r.batch)}" aria-label="Nhập kết quả lô ${esc(r.batch)}">✎</button></td>${SAP_VIEW.map(c=>cell(r,c)).join('')}</tr>`).join('') : `<tr><td colspan="19" class="empty">Không có lô nào khớp bộ lọc</td></tr>`}</tbody>`;
+  $('sapTable').querySelectorAll('button.kqBtn').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openResult(rows[+b.dataset.i]); });
+  $('sapTable').querySelectorAll('thead tr:last-child th[data-k]').forEach(th=>th.onclick=e=>{ e.stopPropagation(); openXF(th.dataset.k, th); });
   $('sapTable').querySelectorAll('tbody tr[data-id]').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('td.ed')) return; const id=+tr.dataset.id; if(tr.classList.contains('rw-row')) editSimple('rw', id); else editSap(id); });
   $('sapTable').querySelectorAll('select.cell-sel').forEach(sel=>sel.addEventListener('change',()=>{
     const f=sel.dataset.f;
@@ -3696,6 +3710,41 @@ function inlineUpdate(id, f, raw){
   return true;
 }
 $('btnAdd').onclick=()=>editSap(null);
+
+/* ---------- Nhập kết quả → App Form ---------- */
+/* Mô tả mẫu phân tích = tiền tố theo tên sản phẩm + Recipe, vd "Freeze Dried Instant Coffee Prima 02" + Recipe 452 → FD-452 */
+const DESC_PREFIX = [[/coffee\s*oil/i,'CO'],[/freeze/i,'FD'],[/frozen/i,'LQ'],[/green\s*coffee/i,'GC'],[/roast(ed)?\s*coffee/i,'RC']];
+function descOf(name, recipe){ const p=(DESC_PREFIX.find(([re])=>re.test(name||''))||[])[1]||'', rc=String(recipe||'').trim();
+  return p && rc ? p+'-'+rc : p || rc || (name||''); }
+function isoWeek(d){ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())), wd=x.getUTCDay()||7; x.setUTCDate(x.getUTCDate()+4-wd);
+  return Math.ceil(((x-Date.UTC(x.getUTCFullYear(),0,1))/864e5+1)/7); }
+const dmy = d => String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+const LABS = [['chem','Chem-Lab','Hóa lý: ẩm, pH, màu, tỷ trọng…'],['micro','Micro-Lab','Vi sinh'],['line','LineLab','Line lab · Release'],['income','InCome','Nguyên liệu đầu vào']];
+const APPFORM_DEF = 'https://qa-form.pages.dev/';
+const appFormUrl = () => localStorage.getItem('appFormUrl') || APPFORM_DEF;
+function openResult(r){
+  if(!r) return;
+  const now=new Date(), name=r.name||'', recipe=r.recipe||'';
+  const info={batch:r.batch||'', pdate:isNum(r.mfg)?fmtDate(r.mfg):'', d:dmy(now), wk:String(isoWeek(now)), desc:descOf(name,recipe), code:r.code||'', name, recipe};
+  $('dlgTitle').textContent='Nhập kết quả – lô '+info.batch;
+  $('dlgBody').innerHTML=`<div class="full kq-info">
+      <div><span>Batch code</span><b>${esc(info.batch)}</b></div><div><span>Ngày sản xuất</span><b>${esc(info.pdate||'—')}</b></div>
+      <div><span>Ngày thực hiện</span><b>${esc(info.d)}</b></div><div><span>Tuần</span><b>${esc(info.wk)}</b></div>
+      <div class="w2"><span>Mô tả mẫu phân tích</span><b>${esc(info.desc||'—')}</b><small>${esc(name)}${recipe?' · Recipe '+esc(recipe):' · chưa có Recipe'}</small></div></div>
+    <div class="full kq-labs">${LABS.map(([k,l,s])=>`<button type="button" class="kq-lab" data-lab="${k}"><b>${l}</b><small>${s}</small></button>`).join('')}</div>
+    <details class="full kq-cfg"><summary>Địa chỉ App Form</summary><input id="kqUrl" value="${esc(appFormUrl())}" spellcheck="false">
+      <small>Mặc định ${APPFORM_DEF} (bản giả lập). Khi App Form cài lên cổng iLD, dán địa chỉ cổng vào đây – máy này sẽ nhớ.</small></details>`;
+  $('dlgDelete').classList.add('hidden'); $('dlgSave').classList.add('hidden');
+  $('dlg').addEventListener('close',()=>$('dlgSave').classList.remove('hidden'),{once:true});
+  $('dlgBody').querySelectorAll('.kq-lab').forEach(b=>b.onclick=()=>{
+    let base=$('kqUrl').value.trim()||APPFORM_DEF; if(base!==appFormUrl()) { if(base===APPFORM_DEF) localStorage.removeItem('appFormUrl'); else localStorage.setItem('appFormUrl',base); }
+    base=base.replace(/#.*$/,'');
+    const q=new URLSearchParams(Object.assign({lab:b.dataset.lab},info)).toString();
+    window.open(base+'#/kq?'+q,'appform');
+    $('dlg').close(); toast('Đã mở App Form – '+b.querySelector('b').textContent+' · lô '+info.batch);
+  });
+  openDlg(()=>{});
+}
 
 /* ---------- SAP form ---------- */
 const LAB_OPTS=['','Done','On-going','NA'];

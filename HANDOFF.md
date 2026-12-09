@@ -1,6 +1,7 @@
 # HANDOFF – Quản lý mẫu lưu – FGs 2026
 
 Tài liệu bàn giao: dự án gồm những gì, chạy thế nào, cài trên máy mới / chuyển thư mục ra sao.
+**Cập nhật lần cuối: 09/12/2026** (thêm mục 2a Trạng thái hiện tại, mục 2b Dùng offline / đem sang dự án khác).
 File này nằm **trong repo**, nên mọi máy chạy autosync đều tự nhận bản mới nhất (sửa ở máy nào cũng được).
 
 > Repo là **public** và trang web phục vụ toàn bộ thư mục gốc, nên file này cũng xem được tại
@@ -19,7 +20,8 @@ File này nằm **trong repo**, nên mọi máy chạy autosync đều tự nh�
 | Tự đồng bộ | `tools/autosync.ps1` (chạy nền trên mỗi máy, 2 chiều) |
 | Cài trên máy | `tools/setup-may-moi.ps1` |
 | Log trên mỗi máy | `%LOCALAPPDATA%\fgs-mau-luu-autosync\autosync.log` |
-| Máy đang dùng | ILDDT019 – thư mục `D:\app\fgs-mau-luu` |
+| Máy đang dùng | ILDDT019 – thư mục `D:\app\fgs-mau-luu` (có autosync); ILDDT016 – bản clone để xem/sửa tay (chưa bật autosync) |
+| App liên quan | QA Form https://qa-form.pages.dev (repo `HuyNguyen1205/QA_Form`) – nút **Nhập KQ** mở app này |
 
 Quyết định của chủ dự án: repo **public**, trang **không cần đăng nhập** (ai có link đều xem/sửa được).
 
@@ -33,6 +35,28 @@ tools/setup-may-moi.ps1 cài autosync chạy khi khởi động Windows
 README.md               mô tả ngắn + cách triển khai Cloudflare
 HANDOFF.md              tài liệu này
 ```
+
+## 2a. Trạng thái hiện tại (09/12/2026)
+
+- Commit mới nhất trên `main`: `5c4a9aa` (06/12/2026) "Tab Mẫu lưu: đổi tên, mở là ở cuối bảng". Bản trên Cloudflare khớp với repo.
+- Dữ liệu trên máy chủ (KV, `x-version` = 12): 612 lô SAP (FGs), 32 lô RW, 288 mã FGs, 260 mã RW, 235 dòng Shipping. Nguồn ban đầu: file Excel `2026 - MASTER SAP.xlsm` (**không** nằm trong repo).
+- Tính năng đang có:
+  - Tab **Tổng quan**: số lô, sản lượng, lô chưa xong kiểm nghiệm, mẫu PSS / Retention quá hạn hoặc sắp huỷ, PSS chờ xuất hàng, lô Rework, biểu đồ số lô theo tháng, bảng kiểm nghiệm SAP.
+  - Tab **Mẫu lưu**: bảng lô (lọc / sắp xếp theo cột, sửa trực tiếp), **Thêm lô** loại FGs hoặc RW (tra Item Code theo danh mục, thêm mã mới; lô RW: Retention/PSS luôn NA, có PO). Mở tab là cuộn tới cuối bảng.
+  - Nút **✎ Nhập KQ** mỗi lô: mở QA Form, tự điền lô (Batch code, SSCC mẫu lưu, PO). Địa chỉ QA Form mặc định `https://qa-form.pages.dev/`, đổi được (lưu ở localStorage `appFormUrl`).
+  - Tab **Danh mục mã**: mã FGs / RW.
+  - **Nhập Excel** (nạp lại toàn bộ từ MASTER SAP) và **Xuất Excel**: dùng thư viện SheetJS tải từ `cdn.sheetjs.com` → **cần Internet** cho 2 nút này.
+- Lịch sử tạo trang: bản đầu tạo bằng script `_dev/master_sap.py` + `_dev/master-sap.template.html` (nằm trong dự án QA_Form, không trong repo này). Từ 06/12/2026 `index.html` được **sửa trực tiếp**; template cũ đã lạc hậu, không dùng để tạo lại.
+
+## 2b. Dùng offline / đem sang dự án khác
+
+`index.html` là **1 file tự chạy**: giao diện + code + dữ liệu seed nằm hết trong file, không cần build.
+
+- **Lấy file**: GitHub → `index.html` → nút *Download raw file*, hoặc `git clone` repo.
+- **Mở trực tiếp** (nhấp đúp, `file://`): chạy đủ tính năng, dữ liệu lưu trong localStorage của trình duyệt (key `ild_sample_mgmt_v1`) → mỗi máy / mỗi trình duyệt một bản riêng, xoá dữ liệu trình duyệt là mất. Nhập / Xuất Excel cần Internet (SheetJS CDN).
+- **Đặt lên web tĩnh bất kỳ** (IIS, Nginx, GitHub Pages…): giống mở trực tiếp; trang gọi `/api/db`, không có thì tự dùng localStorage.
+- **Muốn nhiều người dùng chung dữ liệu**: cần backend trả lời `GET/PUT /api/db` như `functions/api/db.js` (JSON toàn bộ DB, header `x-version` / `x-base-version`, 409 khi xung đột). Cách nhanh nhất: một dự án Cloudflare Pages mới làm theo README (KV binding `DB_KV`). Dự án mới bắt đầu bằng dữ liệu seed trong `index.html`; muốn mang theo dữ liệu đang có thì tải JSON ở `https://fgs-mau-luu.pages.dev/api/db` rồi `PUT` nguyên nội dung đó lên `/api/db` của trang mới (KV trang mới còn trống thì không cần header `x-base-version`).
+- Dữ liệu seed và dữ liệu KV là dữ liệu sản xuất thật (lô, PO, SSCC) → chỉ gửi trong nội bộ công ty.
 
 ## 3. Kiến trúc
 

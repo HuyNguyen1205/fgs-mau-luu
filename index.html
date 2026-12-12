@@ -3738,7 +3738,9 @@ function isoWeek(d){ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.ge
 const dmy = d => String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 const LABS = [['chem','Chem-Lab','Hóa lý: ẩm, pH, màu, tỷ trọng…'],['micro','Micro-Lab','Vi sinh'],['line','LineLab','Line lab · Release'],['income','InCome','Nguyên liệu đầu vào']];
 const APPFORM_DEF = 'https://qa-form.pages.dev/index.html';
-const appFormUrl = () => localStorage.getItem('appFormUrl') || APPFORM_DEF;
+// Địa chỉ App Form: ô "Địa chỉ App Form" (máy này nhớ) > tham số ?appform= trên link trang (vd tab trên portal công ty) > mặc định
+const APPFORM_PARAM = (() => { try { const v = new URLSearchParams(location.search).get('appform') || ''; return /^(https?:\/\/|\/)/i.test(v) ? v : ''; } catch (e) { return ''; } })();
+const appFormUrl = () => localStorage.getItem('appFormUrl') || APPFORM_PARAM || APPFORM_DEF;
 function openResult(r){
   if(!r) return;
   const now=new Date(), name=r.name||'', recipe=r.recipe||'';
@@ -3755,12 +3757,19 @@ function openResult(r){
   $('dlgDelete').classList.add('hidden'); $('dlgSave').classList.add('hidden');
   $('dlg').addEventListener('close',()=>$('dlgSave').classList.remove('hidden'),{once:true});
   $('dlgBody').querySelectorAll('.kq-lab').forEach(b=>b.onclick=()=>{
-    let base=$('kqUrl').value.trim()||APPFORM_DEF; if(base!==appFormUrl()) { if(base===APPFORM_DEF) localStorage.removeItem('appFormUrl'); else localStorage.setItem('appFormUrl',base); }
+    let base=$('kqUrl').value.trim()||APPFORM_DEF; if(base!==appFormUrl()) { if(base===(APPFORM_PARAM||APPFORM_DEF)) localStorage.removeItem('appFormUrl'); else localStorage.setItem('appFormUrl',base); }
     base=base.replace(/#.*$/,'');
     const q=new URLSearchParams(Object.assign({lab:b.dataset.lab},info)).toString();
     // Đang nằm trong trang Phòng QA (iframe) → nhờ trang chuyển sang tab QA Form; mở riêng → cửa sổ mới
-    if (window.parent !== window) window.parent.postMessage({type:'qaf-open', query:q}, '*');
-    else window.open(base+'#/kq?'+q,'appform');
+    // Trang cha chưa biết lệnh này (vd portal công ty) → 300 ms không có trả lời thì mở App Form ở cửa sổ mới
+    // (vẫn trong thời gian trình duyệt cho mở cửa sổ sau cú bấm).
+    if (window.parent !== window) {
+      let ok = false;
+      const onAck = e => { if (e.source === window.parent && e.data && e.data.type === 'qaf-open-ok') ok = true; };
+      window.addEventListener('message', onAck);
+      window.parent.postMessage({type:'qaf-open', query:q}, '*');
+      setTimeout(() => { window.removeEventListener('message', onAck); if (!ok) window.open(base+'#/kq?'+q, 'appform'); }, 300);
+    } else window.open(base+'#/kq?'+q,'appform');
     $('dlg').close(); toast('Đã chuyển sang QA Form – '+b.querySelector('b').textContent+' · lô '+info.batch);
   });
   openDlg(()=>{});

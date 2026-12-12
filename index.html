@@ -3737,7 +3737,7 @@ function isoWeek(d){ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.ge
   return Math.ceil(((x-Date.UTC(x.getUTCFullYear(),0,1))/864e5+1)/7); }
 const dmy = d => String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 const LABS = [['chem','Chem-Lab','Hóa lý: ẩm, pH, màu, tỷ trọng…'],['micro','Micro-Lab','Vi sinh'],['line','LineLab','Line lab · Release'],['income','InCome','Nguyên liệu đầu vào']];
-const APPFORM_DEF = 'https://qa-form.pages.dev/';
+const APPFORM_DEF = 'https://qa-form.pages.dev/index.html';
 const appFormUrl = () => localStorage.getItem('appFormUrl') || APPFORM_DEF;
 function openResult(r){
   if(!r) return;
@@ -3751,15 +3751,17 @@ function openResult(r){
       <div class="w2"><span>Mô tả mẫu phân tích</span><b>${esc(info.desc||'—')}</b><small>${esc(name)}${recipe?' · Recipe '+esc(recipe):' · chưa có Recipe'}</small></div></div>
     <div class="full kq-labs">${LABS.map(([k,l,s])=>`<button type="button" class="kq-lab" data-lab="${k}"><b>${l}</b><small>${s}</small></button>`).join('')}</div>
     <details class="full kq-cfg"><summary>Địa chỉ App Form</summary><input id="kqUrl" value="${esc(appFormUrl())}" spellcheck="false">
-      <small>Mặc định ${APPFORM_DEF} (bản giả lập). Khi App Form cài lên cổng iLD, dán địa chỉ cổng vào đây – máy này sẽ nhớ.</small></details>`;
+      <small>Mặc định ${APPFORM_DEF}. Khi mở trong trang Phòng QA thì chuyển thẳng sang tab QA Form; mở riêng thì mở App Form ở cửa sổ mới.</small></details>`;
   $('dlgDelete').classList.add('hidden'); $('dlgSave').classList.add('hidden');
   $('dlg').addEventListener('close',()=>$('dlgSave').classList.remove('hidden'),{once:true});
   $('dlgBody').querySelectorAll('.kq-lab').forEach(b=>b.onclick=()=>{
     let base=$('kqUrl').value.trim()||APPFORM_DEF; if(base!==appFormUrl()) { if(base===APPFORM_DEF) localStorage.removeItem('appFormUrl'); else localStorage.setItem('appFormUrl',base); }
     base=base.replace(/#.*$/,'');
     const q=new URLSearchParams(Object.assign({lab:b.dataset.lab},info)).toString();
-    window.open(base+'#/kq?'+q,'appform');
-    $('dlg').close(); toast('Đã mở App Form – '+b.querySelector('b').textContent+' · lô '+info.batch);
+    // Đang nằm trong trang Phòng QA (iframe) → nhờ trang chuyển sang tab QA Form; mở riêng → cửa sổ mới
+    if (window.parent !== window) window.parent.postMessage({type:'qaf-open', query:q}, '*');
+    else window.open(base+'#/kq?'+q,'appform');
+    $('dlg').close(); toast('Đã chuyển sang QA Form – '+b.querySelector('b').textContent+' · lô '+info.batch);
   });
   openDlg(()=>{});
 }
